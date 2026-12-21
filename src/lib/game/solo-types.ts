@@ -34,6 +34,8 @@ export interface SoloAnswerResult {
   marks: number;
   points: number;
   feedback?: string;
+  /** Number-line questions only: where the answer sits on the line. */
+  lineAnswer?: number;
   solution: Solution;
   score: number;
   streak: number;

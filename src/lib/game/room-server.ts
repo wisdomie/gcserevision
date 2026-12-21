@@ -256,6 +256,7 @@ export async function submitRoomAnswer(
     correct: result.correct,
     marksAwarded: result.marksAwarded,
     totalMarks: instance.marks,
+    closeness: result.closeness,
     elapsedMs: elapsed,
     secondsPerQuestion: room.seconds_per_question,
     streakAfterThisAnswer: nextStreak(player.streak, result.correct),
@@ -440,7 +441,11 @@ export async function getReveal(userId: string, rawCode: string, idx: number): P
   if (!instanceId) throw new ApiError(404, "That question isn't part of this room.");
 
   const [secretRes, answersRes, playersRes] = await Promise.all([
-    admin.from("question_secrets").select("solution").eq("instance_id", instanceId).single(),
+    admin
+      .from("question_secrets")
+      .select("solution, answer_spec")
+      .eq("instance_id", instanceId)
+      .single(),
     admin
       .from("answers")
       .select("user_id, raw_answer, is_correct, marks_awarded, points")
@@ -469,9 +474,11 @@ export async function getReveal(userId: string, rawCode: string, idx: number): P
   });
   results.sort((a, b) => b.points - a.points || a.username.localeCompare(b.username));
 
+  const spec = AnswerSpecSchema.parse(secretRes.data!.answer_spec);
   return {
     index: idx,
     solution: secretRes.data!.solution as unknown as Solution,
+    ...(spec.kind === "estimate" ? { lineAnswer: spec.value } : {}),
     myAnswer: answers.get(userId)?.raw_answer ?? null,
     results,
   };

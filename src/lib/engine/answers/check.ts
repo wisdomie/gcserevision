@@ -19,6 +19,7 @@ import {
   parseExpression,
   stripSubject,
 } from "./expression";
+import { closeness, distanceText } from "./estimate";
 import { matchKeywords } from "./keywords";
 import { cardsToMove, parseOrder } from "./order";
 
@@ -160,6 +161,19 @@ function checkNormalised(spec: AnswerSpec, s: string, marks: number): CheckResul
       const isStandard = Math.abs(sf.mantissa) >= 1 && Math.abs(sf.mantissa) < 10;
       if (valueMatches && isStandard && sf.exponent === spec.exponent) return right(marks);
       return wrong(valueMatches ? FEEDBACK.standardForm : undefined);
+    }
+
+    case "estimate": {
+      const x = parseNumber(s, { unit: spec.unit, percent: spec.unit === "%" });
+      if (x === null || x < spec.min || x > spec.max) return wrong(FEEDBACK.unreadable);
+      const close = closeness(spec, x);
+      if (close === 1) return { ...right(marks), closeness: 1 };
+      return {
+        correct: false,
+        marksAwarded: Math.floor(marks * close),
+        closeness: close,
+        feedback: `You were ${distanceText(spec, x)} out`,
+      };
     }
 
     case "expression": {

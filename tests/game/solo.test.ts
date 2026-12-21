@@ -102,6 +102,24 @@ describe("toPublicQuestion", () => {
   });
 });
 
+describe("toPublicQuestion: number lines", () => {
+  it("sends the line without the answer", () => {
+    const pub = toPublicQuestion(
+      "id-1",
+      {
+        promptMd: "Estimate it",
+        inputType: "estimate",
+        answerSpec: { kind: "estimate", value: 37, min: 0, max: 100, step: 1, unit: "cm" },
+        solution: { steps: ["Because"], final: "37 cm" },
+      },
+      { marks: 1, calculator: "either" },
+      "Topic",
+    );
+    expect(pub.line).toEqual({ min: 0, max: 100, step: 1, unit: "cm" });
+    expect(JSON.stringify(pub)).not.toContain("37");
+  });
+});
+
 describe("summariseByTopic", () => {
   it("totals attempts and correct answers per topic in first-seen order", () => {
     expect(

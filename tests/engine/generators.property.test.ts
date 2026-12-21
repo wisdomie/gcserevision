@@ -63,6 +63,7 @@ function specNumbers(spec: AnswerSpec): number[] {
     case "integer":
     case "decimal":
     case "percentage":
+    case "estimate":
       return [spec.value];
     case "fraction":
       return [spec.num, spec.den];

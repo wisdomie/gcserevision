@@ -37,6 +37,8 @@ export interface LiveAnswerScore {
   correct: boolean;
   marksAwarded: number;
   totalMarks: number;
+  /** Number-line answers only: points scale with this (0 to 1) instead of the marks. */
+  closeness?: number;
   /** From `elapsedMs()`. */
   elapsedMs: number;
   secondsPerQuestion: number;
@@ -49,15 +51,19 @@ export interface LiveAnswerScore {
  * proportional points; the streak bonus needs a fully correct answer.
  */
 export function livePoints(a: LiveAnswerScore): number {
-  if (a.marksAwarded <= 0 || a.totalMarks <= 0) return 0;
+  if (a.totalMarks <= 0) return 0;
+  const partial = clamp(a.closeness ?? a.marksAwarded / a.totalMarks, 0, 1);
+  if (partial === 0) return 0;
   const base = Math.round(1000 * speedFactor(a.elapsedMs, a.secondsPerQuestion));
-  const partial = clamp(a.marksAwarded / a.totalMarks, 0, 1);
   return Math.round(base * partial) + (a.correct ? streakBonus(a.streakAfterThisAnswer) : 0);
 }
 
 export interface SoloAnswerScore {
   correct: boolean;
   marksAwarded: number;
+  totalMarks: number;
+  /** Number-line answers only: points scale with this (0 to 1) instead of the marks. */
+  closeness?: number;
   streakAfterThisAnswer: number;
   /** Set when the optional solo timer is on. */
   timed?: { elapsedMs: number; secondsPerQuestion: number };
@@ -65,12 +71,11 @@ export interface SoloAnswerScore {
 
 /** Solo: 100 per mark (scaled by speed if timed) plus the streak bonus. */
 export function soloPoints(a: SoloAnswerScore): number {
-  if (a.marksAwarded <= 0) return 0;
+  const earned =
+    a.closeness === undefined ? a.marksAwarded : a.totalMarks * clamp(a.closeness, 0, 1);
+  if (earned <= 0) return 0;
   const factor = a.timed ? speedFactor(a.timed.elapsedMs, a.timed.secondsPerQuestion) : 1;
-  return (
-    Math.round(100 * a.marksAwarded * factor) +
-    (a.correct ? streakBonus(a.streakAfterThisAnswer) : 0)
-  );
+  return Math.round(100 * earned * factor) + (a.correct ? streakBonus(a.streakAfterThisAnswer) : 0);
 }
 
 export interface DuelStanding {

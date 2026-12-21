@@ -69,6 +69,18 @@ export type AnswerSpec =
        */
       kind: "order";
       order: number[];
+    }
+  | {
+      /**
+       * Mark a value on a number line from `min` to `max` (Phase 2b). Points
+       * depend on how close the answer is; see answers/estimate.ts.
+       */
+      kind: "estimate";
+      value: number;
+      min: number;
+      max: number;
+      step: number;
+      unit?: string;
     };
 
 export type AnswerKind = AnswerSpec["kind"];
@@ -128,6 +140,18 @@ export const AnswerSpecSchema: z.ZodType<AnswerSpec> = z.lazy(() =>
         (s) => [...s.order].sort((a, b) => a - b).every((v, i) => v === i),
         "order must list each card position once",
       ),
+    z
+      .object({
+        kind: z.literal("estimate"),
+        value: finite,
+        min: finite,
+        max: finite,
+        step: finite.positive(),
+        unit: z.string().min(1).max(20).optional(),
+      })
+      .refine((s) => s.min < s.value && s.value < s.max, "value must be inside the line")
+      // So there is always a stop on the slider inside the bullseye
+      .refine((s) => s.step <= (s.max - s.min) / 25, "step is too big for the line"),
     z.object({
       kind: z.literal("multi"),
       parts: z.array(z.object({ label: z.string().min(1), spec: AnswerSpecSchema })).min(1),
@@ -140,7 +164,8 @@ export const AnswerSpecSchema: z.ZodType<AnswerSpec> = z.lazy(() =>
 // Questions
 // ---------------------------------------------------------------------------
 
-export type InputType = "mcq" | "numeric" | "expression" | "fraction" | "multi" | "text" | "order";
+export type InputType =
+  "mcq" | "numeric" | "expression" | "fraction" | "multi" | "text" | "order" | "estimate";
 
 /** The input type a player answers with for each AnswerSpec kind. */
 export const INPUT_TYPE_FOR_KIND: Record<AnswerKind, InputType> = {
@@ -156,7 +181,16 @@ export const INPUT_TYPE_FOR_KIND: Record<AnswerKind, InputType> = {
   multi: "multi",
   keywords: "text",
   order: "order",
+  estimate: "estimate",
 };
+
+/** The line a player marks their answer on. Never holds the answer. */
+export interface NumberLine {
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+}
 
 export interface Solution {
   /** Markdown + $LaTeX$ */
@@ -199,6 +233,8 @@ export interface PublicQuestion {
   promptMd: string;
   inputType: InputType;
   options?: string[];
+  /** estimate only */
+  line?: NumberLine;
   diagram?: Diagram;
   marks: number;
   calculator: CalcMode;
@@ -208,5 +244,7 @@ export interface PublicQuestion {
 export interface CheckResult {
   correct: boolean;
   marksAwarded: number;
+  /** estimate only: 0 to 1, how close the answer was. Points scale with it. */
+  closeness?: number;
   feedback?: string;
 }

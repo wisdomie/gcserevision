@@ -46,6 +46,8 @@ export interface RevealResult {
 export interface RoomReveal {
   index: number;
   solution: Solution;
+  /** Number-line questions only: where the answer sits on the line. */
+  lineAnswer?: number;
   /** My own answer, if I gave one. Other players' typed answers are never shared. */
   myAnswer: string | null;
   results: RevealResult[];

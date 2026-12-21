@@ -42,6 +42,7 @@ const KINDS = [
   "standard-form",
   "keywords",
   "order",
+  "estimate",
 ] as const;
 
 const RowSchema = z.object({
@@ -76,6 +77,10 @@ const RowSchema = z.object({
     .default(""),
   /** keywords only: how many marking points earn full marks (default: all). */
   need: z.string().regex(/^\d*$/).optional().default(""),
+  /** estimate only: the ends of the number line and the size of one slider step. */
+  min: z.string().optional().default(""),
+  max: z.string().optional().default(""),
+  step: z.string().optional().default(""),
   /** keywords only: |-separated phrases that make an answer wrong. */
   reject: z.string().optional().default(""),
   /** Optional: |-separated wrong answers the marker must not accept, as a check on the row. */
@@ -168,6 +173,17 @@ function answerSpec(row: z.infer<typeof RowSchema>, options: string[] | null): A
     case "order":
       // The cards are stored in the right order; each game shuffles them
       return { kind: "order", order: options!.map((_, i) => i) };
+    case "estimate":
+      if (!row.min || !row.max || !row.step)
+        throw new Error(`${row.slug}: estimate needs min, max and step`);
+      return {
+        kind: "estimate",
+        value: toNumber(row.answer, "answer"),
+        min: toNumber(row.min, "min"),
+        max: toNumber(row.max, "max"),
+        step: toNumber(row.step, "step"),
+        ...(unit ? { unit } : {}),
+      };
     case "mcq": {
       const correctIndex = options?.indexOf(unescape(row.answer)) ?? -1;
       if (correctIndex < 0) throw new Error(`mcq answer "${row.answer}" is not one of the options`);
