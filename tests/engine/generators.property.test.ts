@@ -76,6 +76,8 @@ function specNumbers(spec: AnswerSpec): number[] {
       return spec.parts.flatMap((p) => specNumbers(p.spec));
     case "expression":
     case "keywords":
+    // Card positions, not numbers from the question
+    case "order":
       return [];
   }
 }

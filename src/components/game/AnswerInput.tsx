@@ -11,6 +11,7 @@ const HINTS: Record<Exclude<InputType, "mcq">, string> = {
   expression: "e.g. 2x + 4, x = 3, 2:5 or 4.5 x 10^3",
   multi: "Type your answer",
   text: "A word or a short sentence is enough",
+  order: "Put the cards in order",
 };
 
 interface Props {

@@ -61,6 +61,14 @@ export type AnswerSpec =
       groups: string[][];
       need?: number;
       reject?: string[];
+    }
+  | {
+      /**
+       * Put the cards in order (Phase 2a). `order[k]` is the position, in the
+       * shuffled `options` the player sees, of the card that belongs k-th.
+       */
+      kind: "order";
+      order: number[];
     };
 
 export type AnswerKind = AnswerSpec["kind"];
@@ -114,6 +122,12 @@ export const AnswerSpecSchema: z.ZodType<AnswerSpec> = z.lazy(() =>
         reject: z.array(z.string().min(1).max(60)).max(12).optional(),
       })
       .refine((s) => s.need === undefined || s.need <= s.groups.length, "need > groups"),
+    z
+      .object({ kind: z.literal("order"), order: z.array(int.nonnegative()).min(3).max(8) })
+      .refine(
+        (s) => [...s.order].sort((a, b) => a - b).every((v, i) => v === i),
+        "order must list each card position once",
+      ),
     z.object({
       kind: z.literal("multi"),
       parts: z.array(z.object({ label: z.string().min(1), spec: AnswerSpecSchema })).min(1),
@@ -126,7 +140,7 @@ export const AnswerSpecSchema: z.ZodType<AnswerSpec> = z.lazy(() =>
 // Questions
 // ---------------------------------------------------------------------------
 
-export type InputType = "mcq" | "numeric" | "expression" | "fraction" | "multi" | "text";
+export type InputType = "mcq" | "numeric" | "expression" | "fraction" | "multi" | "text" | "order";
 
 /** The input type a player answers with for each AnswerSpec kind. */
 export const INPUT_TYPE_FOR_KIND: Record<AnswerKind, InputType> = {
@@ -141,6 +155,7 @@ export const INPUT_TYPE_FOR_KIND: Record<AnswerKind, InputType> = {
   standardForm: "expression",
   multi: "multi",
   keywords: "text",
+  order: "order",
 };
 
 export interface Solution {
@@ -154,7 +169,7 @@ export interface GeneratedQuestion {
   /** Markdown + $LaTeX$ */
   promptMd: string;
   inputType: InputType;
-  /** mcq only (already shuffled) */
+  /** mcq and order only (already shuffled) */
   options?: string[];
   /** A picture the question needs. Must not give the answer away. */
   diagram?: Diagram;
