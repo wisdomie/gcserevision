@@ -15,7 +15,7 @@ const COUNTS = [5, 10, 15, 20] as const;
 const SECONDS = [20, 30, 45, 60] as const;
 
 const choice =
-  "border-border has-[:checked]:border-accent has-[:checked]:bg-accent/15 has-[:checked]:ring-accent has-[:focus-visible]:outline-accent flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 text-center has-[:checked]:ring-2 has-[:focus-visible]:outline-3";
+  "border-border has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:font-extrabold has-[:checked]:ring-accent has-[:focus-visible]:outline-accent flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 text-center has-[:checked]:ring-2 has-[:focus-visible]:outline-3";
 
 function Choices<T extends string | number>({
   legend,

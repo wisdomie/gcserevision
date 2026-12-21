@@ -99,7 +99,7 @@ export function ProfileForm({ boards, initial, submitLabel, afterSave }: Props) 
               key={a}
               className={`has-[:focus-visible]:outline-accent flex aspect-square min-h-11 cursor-pointer items-center justify-center rounded-xl border text-2xl has-[:focus-visible]:outline-3 ${
                 avatar === a
-                  ? "border-accent bg-accent/15 ring-accent ring-2"
+                  ? "border-accent bg-accent ring-accent ring-2"
                   : "border-border bg-surface"
               }`}
             >

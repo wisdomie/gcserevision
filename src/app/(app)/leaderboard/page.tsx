@@ -41,7 +41,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
             key={t.scope}
             href={HREF[t.scope]}
             aria-current={scope === t.scope ? "page" : undefined}
-            className="border-border aria-[current=page]:border-accent aria-[current=page]:bg-accent/15 aria-[current=page]:ring-accent flex min-h-11 items-center justify-center rounded-xl border font-medium aria-[current=page]:ring-2"
+            className="border-border aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground aria-[current=page]:ring-accent flex min-h-11 items-center justify-center rounded-xl border font-medium aria-[current=page]:ring-2"
           >
             {t.label}
           </Link>

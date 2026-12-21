@@ -65,7 +65,7 @@ export function SoloSetupForm({
             {SOLO_COUNTS.map((n) => (
               <label
                 key={n}
-                className="border-border has-[:checked]:border-accent has-[:checked]:bg-accent/15 has-[:checked]:ring-accent has-[:focus-visible]:outline-accent flex min-h-11 cursor-pointer items-center justify-center rounded-xl border has-[:checked]:ring-2 has-[:focus-visible]:outline-3"
+                className="border-border has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:ring-accent has-[:focus-visible]:outline-accent flex min-h-11 cursor-pointer items-center justify-center rounded-xl border has-[:checked]:font-extrabold has-[:checked]:ring-2 has-[:focus-visible]:outline-3"
               >
                 <input
                   type="radio"

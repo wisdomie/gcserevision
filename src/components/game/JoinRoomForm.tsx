@@ -50,7 +50,7 @@ export function JoinRoomForm({ signedIn }: { signedIn: boolean }) {
       }}
       className="flex w-full flex-col gap-2"
     >
-      <label htmlFor="room-code" className="text-sm font-medium">
+      <label htmlFor="room-code" className="text-sm font-bold">
         Room code
       </label>
       <div className="flex gap-2">
@@ -63,7 +63,7 @@ export function JoinRoomForm({ signedIn }: { signedIn: boolean }) {
           autoCapitalize="characters"
           spellCheck={false}
           placeholder="e.g. K7M2PQ"
-          className="border-border bg-background min-h-11 w-full min-w-0 rounded-xl border px-3 font-mono text-lg tracking-widest uppercase"
+          className="border-border bg-background font-display min-h-12 w-full min-w-0 rounded-2xl border-2 px-3 text-lg font-extrabold tracking-[0.12em] uppercase placeholder:font-semibold placeholder:tracking-normal placeholder:normal-case"
         />
         <Button type="submit" variant="secondary" disabled={joining || !value.trim()}>
           {joining ? "Joining…" : "Join"}
