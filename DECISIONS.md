@@ -587,3 +587,6 @@ Judgement calls made where `PLAN.md` was ambiguous or reality differed (PLAN.md 
 - **Most health left wins a duel,** then the higher score, then the quicker total time on
   correct answers. Because later hits count for more, the winner can have the lower score, so
   duels show health where rooms show the scoreboard.
+- **Progress on the subject cards** counts the topics a player can practise at their own tier,
+  board and course (the same list as the topic picker) and how many they have answered at
+  least one question on. "% right" covers every answer in those topics, once there are three.

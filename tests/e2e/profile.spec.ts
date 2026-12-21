@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminClient, playSessionViaApi, signUp } from "./helpers";
+import { adminClient, expectNoHorizontalScroll, playSessionViaApi, signUp } from "./helpers";
 
 // PLAN.md M4 "done when": a user can see their strongest and weakest topics
 // and delete their account and data.
@@ -9,8 +9,18 @@ test("profile shows strongest and weakest topics, edits settings, and deletes th
   page,
 }) => {
   const username = await signUp(page, { board: "aqa", tier: "Higher" });
+  const maths = page.getByRole("link", { name: "Start practising Maths" });
+  await expect(maths).toHaveAccessibleDescription(/^\d+ topics to try$/);
+  await expect(page.getByRole("link", { name: "Practise Biology" })).toHaveAccessibleDescription(
+    "Choose your exam board to start",
+  );
   const strongScore = await playSessionViaApi(page, "fractions", 5, true);
   await playSessionViaApi(page, "ratio", 5, false);
+
+  // The subject card shows how much has been covered and how it's going
+  await page.goto("/play");
+  await expect(maths).toHaveAccessibleDescription(/^2 of \d+ topics tried, 50% right$/);
+  await expectNoHorizontalScroll(page);
 
   // Strongest and weakest topics. (A fresh load: the sessions above were played
   // through the API, so this tab's header hasn't seen the new XP yet.)

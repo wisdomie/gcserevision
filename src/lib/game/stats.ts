@@ -63,4 +63,36 @@ export function topicReport(
   };
 }
 
+export interface SubjectProgress {
+  /** Topics the player can practise at their tier, board and course. */
+  total: number;
+  /** How many of those they have answered at least one question on. */
+  practised: number;
+  /** 0–1 over every answer in those topics; null until there are enough to judge. */
+  accuracy: number | null;
+}
+
+/** How much of a subject a player has covered, and how well they are doing. */
+export function subjectProgress(
+  availableSlugs: readonly string[],
+  stats: readonly Pick<TopicStat, "slug" | "attempts" | "correct">[],
+): SubjectProgress {
+  const available = new Set(availableSlugs);
+  const tried = stats.filter((s) => s.attempts > 0 && available.has(s.slug));
+  const attempts = tried.reduce((n, s) => n + s.attempts, 0);
+  const correct = tried.reduce((n, s) => n + s.correct, 0);
+  return {
+    total: available.size,
+    practised: tried.length,
+    accuracy: attempts >= MIN_ATTEMPTS ? Math.min(1, correct / attempts) : null,
+  };
+}
+
+/** "3 of 33 topics tried, 67% right" */
+export function progressText({ total, practised, accuracy }: SubjectProgress): string {
+  if (practised === 0) return `${total} topics to try`;
+  const topics = `${practised} of ${total} topics tried`;
+  return accuracy === null ? topics : `${topics}, ${percent(accuracy)} right`;
+}
+
 export const percent = (accuracy: number) => `${Math.round(accuracy * 100)}%`;
