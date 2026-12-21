@@ -41,15 +41,16 @@ export async function expectNoHorizontalScroll(page: Page) {
 /** The hidden answer for a question instance, as the player would type or pick it. */
 export async function correctAnswerFor(
   instanceId: string,
-): Promise<{ mcqIndex?: number; text?: string }> {
+): Promise<{ mcqIndex?: number; text?: string; order?: number[] }> {
   const { data, error } = await adminClient()
     .from("question_secrets")
     .select("answer_spec, solution")
     .eq("instance_id", instanceId)
     .single();
   if (error) throw error;
-  const spec = data.answer_spec as { kind: string; correctIndex?: number };
+  const spec = data.answer_spec as { kind: string; correctIndex?: number; order?: number[] };
   if (spec.kind === "mcq") return { mcqIndex: spec.correctIndex };
+  if (spec.kind === "order") return { order: spec.order };
   return { text: (data.solution as { final: string }).final };
 }
 
@@ -83,12 +84,7 @@ export async function playSessionViaApi(
   let current = state.current;
   let score = 0;
   while (current) {
-    const answer = await correctAnswerFor(current.question.instanceId);
-    const raw = right
-      ? answer.mcqIndex !== undefined
-        ? String(answer.mcqIndex)
-        : answer.text!
-      : "999999";
+    const raw = await rawAnswerFor(current.question.instanceId, right);
     const res = await page.request.post("/api/solo/answer", {
       data: { sessionId: state.sessionId, instanceId: current.question.instanceId, raw },
     });
@@ -105,11 +101,13 @@ export async function playSessionViaApi(
 export async function answerOnScreen(page: Page, right: boolean) {
   const card = page.locator("[data-instance-id]");
   const instanceId = (await card.getAttribute("data-instance-id"))!;
-  const { mcqIndex, text } = await correctAnswerFor(instanceId);
+  const { mcqIndex, text, order } = await correctAnswerFor(instanceId);
   if (mcqIndex !== undefined) {
     const radios = card.getByRole("radio");
     const count = await radios.count();
     await radios.nth(right ? mcqIndex : (mcqIndex + 1) % count).check();
+  } else if (order) {
+    await arrangeCards(page, right ? order : wrongOrder(order));
   } else {
     // Typed answers go in the plain text box (the maths keyboard has its own test)
     await switchToPlainTextBox(page);
@@ -117,9 +115,31 @@ export async function answerOnScreen(page: Page, right: boolean) {
   }
 }
 
+/**
+ * The right order reversed: every card but one has to move, so it scores 0
+ * on every bank question (3 or more cards, at most 2 marks).
+ */
+const wrongOrder = (order: number[]) => [...order].reverse();
+
+/** Puts the ordering cards on screen into `target` (card positions as dealt) with the move buttons. */
+export async function arrangeCards(page: Page, target: number[]) {
+  const cards = page.getByRole("list", { name: "Your order" }).getByRole("listitem");
+  const current = target.map((_, i) => i);
+  for (let k = 0; k < target.length; k++) {
+    for (let at = current.indexOf(target[k]!); at > k; at--) {
+      await cards
+        .nth(at)
+        .getByRole("button", { name: /^Move up/ })
+        .click();
+      [current[at - 1], current[at]] = [current[at]!, current[at - 1]!];
+    }
+  }
+}
+
 /** The raw answer to send through the API, right or wrong. */
 export async function rawAnswerFor(instanceId: string, right: boolean): Promise<string> {
-  const { mcqIndex, text } = await correctAnswerFor(instanceId);
+  const { mcqIndex, text, order } = await correctAnswerFor(instanceId);
   if (mcqIndex !== undefined) return String(right ? mcqIndex : (mcqIndex + 1) % 4);
+  if (order) return JSON.stringify(right ? order : wrongOrder(order));
   return right ? text! : "999999";
 }

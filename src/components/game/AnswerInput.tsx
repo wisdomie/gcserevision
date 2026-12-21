@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { AnswerTiles } from "@/components/game/AnswerTiles";
+import { OrderInput } from "@/components/game/OrderInput";
 import { MathInput } from "@/components/math/MathInput";
 import type { InputType } from "@/lib/engine/types";
 
@@ -32,6 +33,10 @@ export function AnswerInput({ inputType, options, value, onChange, onEnter, disa
 
   if (inputType === "mcq" && options) {
     return <AnswerTiles options={options} value={value} onChange={onChange} disabled={disabled} />;
+  }
+
+  if (inputType === "order" && options) {
+    return <OrderInput options={options} value={value} onChange={onChange} disabled={disabled} />;
   }
 
   const hint = HINTS[inputType === "mcq" ? "numeric" : inputType];
