@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnswerInput } from "@/components/game/AnswerInput";
 import { GameHud } from "@/components/game/GameHud";
+import { NumberLineResult } from "@/components/game/NumberLineResult";
 import { Timer } from "@/components/game/Timer";
 import { VerdictBanner, type VerdictKind } from "@/components/game/Verdict";
 import { Diagram } from "@/components/math/Diagram";
@@ -10,6 +11,7 @@ import { MathInline, MathText } from "@/components/math/MathText";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { PublicQuestion } from "@/lib/engine/types";
+import { answerText } from "@/lib/game/answer-text";
 import type { RoomPlayer, RoomReveal, RoomState } from "@/lib/game/room-types";
 import { playSound } from "@/lib/sound";
 
@@ -38,6 +40,57 @@ function Avatar({
     >
       {avatar ?? "🙂"}
     </span>
+  );
+}
+
+const inThousands = (n: number) => n.toLocaleString("en-GB");
+
+/** Both duellists' health, you on the left. `showHits` adds what the last question cost. */
+function DuelHealth({ room, showHits = false }: { room: RoomState; showHits?: boolean }) {
+  const { duel, players, me } = room;
+  if (!duel) return null;
+  const sides = [...players].sort((a, b) => Number(b.userId === me) - Number(a.userId === me));
+  return (
+    <ul aria-label="Health" className="grid grid-cols-2 gap-3">
+      {sides.map((p, i) => {
+        const health = p.health ?? duel.maxHealth;
+        const share = health / duel.maxHealth;
+        const hit = duel.lastHits[p.userId] ?? 0;
+        const flip = i === 1;
+        return (
+          <li key={p.userId} className="flex min-w-0 flex-col gap-1.5">
+            <span className={`flex items-center gap-2 ${flip ? "flex-row-reverse" : ""}`}>
+              <Avatar avatar={p.avatar} id={p.userId} />
+              <span className={`flex min-w-0 flex-col ${flip ? "text-right" : ""}`}>
+                <span className="truncate text-sm font-extrabold">
+                  {p.userId === me ? "You" : p.username}
+                </span>
+                <span className="font-display text-lg leading-none font-black tabular-nums">
+                  <span className="sr-only">Health: </span>
+                  {inThousands(health)}
+                  {showHits && hit > 0 && (
+                    <span className="text-danger ml-1.5 text-sm">
+                      −{inThousands(hit)}
+                      <span className="sr-only"> on this question</span>
+                    </span>
+                  )}
+                </span>
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              // The bars drain towards the outside edges, like a fighting game
+              className={`bg-foreground/15 flex h-4 overflow-hidden rounded-full ${flip ? "justify-end" : ""}`}
+            >
+              <span
+                style={{ width: `${share * 100}%` }}
+                className={`h-full rounded-full transition-[width] duration-700 ${share > 0.5 ? "bg-success" : share > 0.25 ? "bg-go" : "bg-danger"}`}
+              />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -103,9 +156,16 @@ export function Lobby({
       </Card>
 
       {duel ? (
-        <p role="status" className="text-muted text-center">
-          Waiting for an opponent. The duel starts as soon as they join.
-        </p>
+        <div className="flex flex-col gap-2 text-center">
+          <p role="status" className="text-muted">
+            Waiting for an opponent. The duel starts as soon as they join.
+          </p>
+          <p className="text-muted text-sm font-semibold">
+            You both start with {inThousands(room.duel?.maxHealth ?? 0)} health. After each question
+            the lower scorer loses the points gap, and later questions hit harder. Run out and the
+            duel is over.
+          </p>
+        </div>
       ) : room.isHost || !room.players.some((p) => p.isHost) ? (
         <Button onClick={onStart} disabled={busy || !enough}>
           {enough ? "Start the game" : "Waiting for players to join…"}
@@ -175,12 +235,19 @@ export function QuestionView({
         }
       />
 
+      <DuelHealth room={room} />
+
       <Card variant="paper" className="flex flex-col gap-4" data-instance-id={q.instanceId}>
         <div className="text-muted flex flex-wrap gap-2 text-xs font-extrabold">
           <span className={paperPill}>{q.topicName}</span>
           <span className={paperPill}>
             {q.marks} mark{q.marks > 1 ? "s" : ""}
           </span>
+          {room.duel && room.duel.multiplier > 1 && (
+            <span className="bg-go text-go-foreground rounded-full px-2.5 py-1">
+              ×{room.duel.multiplier} damage
+            </span>
+          )}
         </div>
         <MathText text={q.promptMd} className="text-xl font-extrabold" />
         {q.diagram && <Diagram diagram={q.diagram} />}
@@ -194,6 +261,7 @@ export function QuestionView({
           <AnswerInput
             inputType={q.inputType}
             options={q.options}
+            line={q.line}
             value={answer}
             onChange={setAnswer}
             onEnter={(raw) => submit(raw)}
@@ -294,7 +362,7 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
     headingRef.current?.focus();
   }, [reveal?.index]);
 
-  const last = room.currentIndex + 1 >= room.questionCount;
+  const last = room.currentIndex + 1 >= room.questionCount || Boolean(room.duel?.over);
   const kind: VerdictKind =
     !reveal || !mine?.answered
       ? "none"
@@ -316,9 +384,10 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
             : mine.correct
               ? `Correct! +${mine.points} points`
               : mine.points > 0
-                ? `Partly right. +${mine.points} points`
+                ? `${room.question?.inputType === "estimate" ? "Close!" : "Partly right."} +${mine.points} points`
                 : "Not quite"}
       </VerdictBanner>
+      <DuelHealth room={room} showHits />
       <Card variant="paper" className="motion-safe:animate-pop-in flex flex-col gap-3">
         {room.question && (
           <>
@@ -328,12 +397,22 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
         )}
         {reveal && (
           <>
-            {reveal.myAnswer !== null && (
+            {room.question?.line && reveal.lineAnswer !== undefined ? (
+              <NumberLineResult
+                line={room.question.line}
+                answer={reveal.lineAnswer}
+                mine={reveal.myAnswer === null ? null : Number(reveal.myAnswer)}
+              />
+            ) : reveal.myAnswer !== null ? (
               <p className="text-sm">
                 <span className="text-muted font-bold">You answered: </span>
-                {reveal.myAnswer}
+                {room.question?.options ? (
+                  <MathInline text={answerText(room.question, reveal.myAnswer)} />
+                ) : (
+                  reveal.myAnswer
+                )}
               </p>
-            )}
+            ) : null}
             <p className="bg-background rounded-xl px-3 py-2 text-lg">
               <span className="font-extrabold">Answer: </span>
               <MathInline text={reveal.solution.final} />
@@ -364,7 +443,7 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
               <li key={r.userId} className="flex min-h-11 items-center gap-2">
                 <Avatar avatar={r.avatar} id={r.userId} />
                 <span className="min-w-0 truncate">{r.username}</span>
-                <span className="ml-auto">
+                <span className="ml-auto shrink-0 whitespace-nowrap">
                   {!r.answered
                     ? "No answer"
                     : r.correct
@@ -383,9 +462,15 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
       )}
 
       <Card>
-        <h2 className="mb-2 text-lg">Scoreboard</h2>
-        <Scoreboard players={room.players} me={room.me} />
-        <p role="status" className="text-muted mt-3 text-sm font-bold">
+        {/* A duel is decided by health, shown above, so points would only confuse */}
+        {!room.duel && (
+          <>
+            <h2 className="mb-2 text-lg">Scoreboard</h2>
+            <Scoreboard players={room.players} me={room.me} />
+          </>
+        )}
+        <p role="status" className={`text-muted text-sm font-bold ${room.duel ? "" : "mt-3"}`}>
+          {room.duel?.over ? "Knockout! " : ""}
           {last ? "Final results coming up…" : "Next question coming up…"}
         </p>
       </Card>
@@ -417,7 +502,8 @@ export function Finished({ room }: { room: RoomState }) {
   }, [iWon]);
   // A tie on points was settled on time when the top two have different ranks
   const [first, second] = room.players;
-  const tieBroken = first && second && first.score === second.score && first.rank !== second.rank;
+  const level = first && second && first.rank !== second.rank && first.health === second.health;
+  const tieBroken = level && first.score === second.score;
 
   return (
     <>
@@ -437,6 +523,14 @@ export function Finished({ room }: { room: RoomState }) {
         {tieBroken && (
           <p className="text-muted text-sm font-bold">
             Level on points, so the quicker total time on correct answers wins.
+          </p>
+        )}
+        {level && !tieBroken && room.duel && (
+          <p className="text-muted text-sm font-bold">Level on health, so the higher score wins.</p>
+        )}
+        {room.duel?.over && (
+          <p className="text-muted text-sm font-bold">
+            Knockout on question {room.currentIndex + 1} of {room.questionCount}!
           </p>
         )}
       </div>
@@ -466,7 +560,15 @@ export function Finished({ room }: { room: RoomState }) {
                 }}
                 className={`edge font-display flex w-full items-start justify-center rounded-t-2xl pt-2 text-2xl font-black tabular-nums ${place.height}`}
               >
-                {p.score}
+                {room.duel ? (
+                  <span>
+                    <span aria-hidden="true">❤️ </span>
+                    {inThousands(p.health ?? 0)}
+                    <span className="sr-only"> health left</span>
+                  </span>
+                ) : (
+                  p.score
+                )}
               </span>
             </li>
           );

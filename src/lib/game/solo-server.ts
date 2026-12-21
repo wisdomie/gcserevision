@@ -275,6 +275,8 @@ export async function submitSoloAnswer(
   const points = soloPoints({
     correct: result.correct,
     marksAwarded: result.marksAwarded,
+    totalMarks: instance.marks,
+    closeness: result.closeness,
     streakAfterThisAnswer: streak,
     timed: session.settings.timed
       ? { elapsedMs, secondsPerQuestion: SOLO_SECONDS_PER_QUESTION }
@@ -330,6 +332,7 @@ export async function submitSoloAnswer(
     marks: instance.marks,
     points,
     ...(result.feedback ? { feedback: result.feedback } : {}),
+    ...(spec.kind === "estimate" ? { lineAnswer: spec.value } : {}),
     solution,
     score,
     streak,

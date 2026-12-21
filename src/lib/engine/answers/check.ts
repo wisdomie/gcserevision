@@ -19,7 +19,9 @@ import {
   parseExpression,
   stripSubject,
 } from "./expression";
+import { closeness, distanceText } from "./estimate";
 import { matchKeywords } from "./keywords";
+import { cardsToMove, parseOrder } from "./order";
 
 export const FEEDBACK = {
   unreadable: "Could not read your answer",
@@ -50,6 +52,7 @@ export function check(spec: AnswerSpec, raw: string, marks = 1): CheckResult {
     if (spec.kind === "multi") return checkMulti(spec, raw, marks);
     // Written answers skip the maths normalisation
     if (spec.kind === "keywords") return checkKeywords(spec, raw, marks);
+    if (spec.kind === "order") return checkOrder(spec, raw, marks);
     const s = normalise(raw);
     if (!s) return wrong(FEEDBACK.unreadable);
     return checkNormalised(spec, s, marks);
@@ -160,6 +163,19 @@ function checkNormalised(spec: AnswerSpec, s: string, marks: number): CheckResul
       return wrong(valueMatches ? FEEDBACK.standardForm : undefined);
     }
 
+    case "estimate": {
+      const x = parseNumber(s, { unit: spec.unit, percent: spec.unit === "%" });
+      if (x === null || x < spec.min || x > spec.max) return wrong(FEEDBACK.unreadable);
+      const close = closeness(spec, x);
+      if (close === 1) return { ...right(marks), closeness: 1 };
+      return {
+        correct: false,
+        marksAwarded: Math.floor(marks * close),
+        closeness: close,
+        feedback: `You were ${distanceText(spec, x)} out`,
+      };
+    }
+
     case "expression": {
       const answer = parseExpression(stripSubject(s));
       const reference = parseExpression(spec.latex);
@@ -174,6 +190,7 @@ function checkNormalised(spec: AnswerSpec, s: string, marks: number): CheckResul
 
     case "multi":
     case "keywords":
+    case "order":
       // Handled before normalisation in check().
       return wrong(FEEDBACK.unsupported);
   }
@@ -193,6 +210,22 @@ export function marksForParts(count: number, marks: number, marksPerPart?: numbe
   if (marksPerPart && marksPerPart.length === count) return marksPerPart;
   const base = Math.floor(marks / count);
   return Array.from({ length: count }, (_, i) => base + (i < marks % count ? 1 : 0));
+}
+
+/** Ordering answers arrive as a JSON array of card positions, first card first. */
+function checkOrder(
+  spec: Extract<AnswerSpec, { kind: "order" }>,
+  raw: string,
+  marks: number,
+): CheckResult {
+  const answer = parseOrder(raw, spec.order.length);
+  if (!answer) return wrong(FEEDBACK.unreadable);
+  const moves = cardsToMove(answer, spec.order);
+  if (moves === 0) return right(marks);
+  // One mark off for each card out of place, as in a mark scheme
+  const feedback =
+    moves === 1 ? "Move 1 card to get it right" : `Move ${moves} cards to get it right`;
+  return { correct: false, marksAwarded: Math.max(0, marks - moves), feedback };
 }
 
 /** Multi-part answers arrive as a JSON array of strings, one per part. */

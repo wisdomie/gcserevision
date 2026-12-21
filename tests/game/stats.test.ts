@@ -1,11 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { percent, topicReport, type TopicStat } from "@/lib/game/stats";
+import {
+  percent,
+  progressText,
+  subjectProgress,
+  topicReport,
+  type TopicStat,
+} from "@/lib/game/stats";
 
 const stat = (slug: string, attempts: number, correct: number): TopicStat => ({
   slug,
   name: slug[0].toUpperCase() + slug.slice(1),
   attempts,
   correct,
+});
+
+describe("subjectProgress", () => {
+  const topics = ["fractions", "ratio", "surds", "angles"];
+  it("counts the topics tried and the share of answers that were right", () => {
+    const p = subjectProgress(topics, [stat("fractions", 6, 5), stat("ratio", 4, 1)]);
+    expect(p).toEqual({ total: 4, practised: 2, accuracy: 0.6 });
+    expect(progressText(p)).toBe("2 of 4 topics tried, 60% right");
+  });
+  it("leaves out topics the player can't practise, such as after changing tier", () => {
+    const p = subjectProgress(topics, [stat("fractions", 3, 3), stat("vectors", 9, 0)]);
+    expect(p).toEqual({ total: 4, practised: 1, accuracy: 1 });
+  });
+  it("waits for a few answers before judging", () => {
+    expect(progressText(subjectProgress(topics, [stat("surds", 2, 0)]))).toBe(
+      "1 of 4 topics tried",
+    );
+    expect(progressText(subjectProgress(topics, []))).toBe("4 topics to try");
+  });
 });
 
 describe("topicReport", () => {

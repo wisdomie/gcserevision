@@ -81,16 +81,25 @@ describe("livePoints", () => {
 
 describe("soloPoints", () => {
   it("is 100 per mark plus streak bonus", () => {
-    expect(soloPoints({ correct: true, marksAwarded: 2, streakAfterThisAnswer: 1 })).toBe(200);
-    expect(soloPoints({ correct: true, marksAwarded: 1, streakAfterThisAnswer: 4 })).toBe(300);
-    expect(soloPoints({ correct: false, marksAwarded: 0, streakAfterThisAnswer: 0 })).toBe(0);
-    expect(soloPoints({ correct: false, marksAwarded: 1, streakAfterThisAnswer: 5 })).toBe(100);
+    expect(
+      soloPoints({ correct: true, marksAwarded: 2, totalMarks: 2, streakAfterThisAnswer: 1 }),
+    ).toBe(200);
+    expect(
+      soloPoints({ correct: true, marksAwarded: 1, totalMarks: 2, streakAfterThisAnswer: 4 }),
+    ).toBe(300);
+    expect(
+      soloPoints({ correct: false, marksAwarded: 0, totalMarks: 2, streakAfterThisAnswer: 0 }),
+    ).toBe(0);
+    expect(
+      soloPoints({ correct: false, marksAwarded: 1, totalMarks: 2, streakAfterThisAnswer: 5 }),
+    ).toBe(100);
   });
   it("applies the time formula when timed", () => {
     expect(
       soloPoints({
         correct: true,
         marksAwarded: 2,
+        totalMarks: 2,
         streakAfterThisAnswer: 1,
         timed: { elapsedMs: 30_000, secondsPerQuestion: 30 },
       }),

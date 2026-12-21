@@ -63,6 +63,7 @@ function specNumbers(spec: AnswerSpec): number[] {
     case "integer":
     case "decimal":
     case "percentage":
+    case "estimate":
       return [spec.value];
     case "fraction":
       return [spec.num, spec.den];
@@ -76,6 +77,8 @@ function specNumbers(spec: AnswerSpec): number[] {
       return spec.parts.flatMap((p) => specNumbers(p.spec));
     case "expression":
     case "keywords":
+    // Card positions, not numbers from the question
+    case "order":
       return [];
   }
 }

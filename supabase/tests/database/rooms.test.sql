@@ -1,7 +1,7 @@
 -- Live room functions (M5). Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 -- Players: host (c1), guest (c2), outsider (c3)
 insert into auth.users (id, aud, role) values
@@ -101,6 +101,13 @@ update t set duel_id = public.create_room('TSTDUE', '00000000-0000-0000-0000-000
 select public.join_room((select duel_id from t), '00000000-0000-0000-0000-0000000000c2');
 select throws_ok($$select public.join_room((select duel_id from t), '00000000-0000-0000-0000-0000000000c3')$$,
   'PR002', null, 'a duel is full with two players');
+select public.start_room((select duel_id from t), null);
+select public.finalize_question((select duel_id from t), 0::smallint);
+select is(public.next_question((select duel_id from t), 0::smallint, true), false, 'an early finish still waits for the reveal');
+update public.rooms set reveal_started_at = now() - interval '10 seconds' where id = (select duel_id from t);
+select public.next_question((select duel_id from t), 0::smallint, true);
+select results_eq($$select status, current_index::int from public.rooms where id = (select duel_id from t)$$,
+  $$values ('finished'::text, 0)$$, 'a duel can finish before its last question');
 select public.leave_room((select duel_id from t), '00000000-0000-0000-0000-0000000000c1');
 select is((select host_id from public.rooms where id = (select duel_id from t)), '00000000-0000-0000-0000-0000000000c2'::uuid,
   'a leaving host hands over to the next player');

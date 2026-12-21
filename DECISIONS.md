@@ -558,3 +558,35 @@ Judgement calls made where `PLAN.md` was ambiguous or reality differed (PLAN.md 
   the PC's network IP in a gitignored `.env.development.local`, along with
   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SITE_URL` on that IP. Changing these files
   while e2e tests run makes the dev server sign everyone out, so don't do both at once.
+
+## Phase 2: new mechanics
+
+- **Ordering answers are card positions, not card text.** The marker only accepts up to 200
+  characters, so a player's order is sent as positions in the shuffled list, e.g. `[2,0,3,1]`.
+  Each game stores its own shuffled cards and the matching correct order (the CSV gives the
+  cards in the right order). The cards never start in the right order.
+- **Partial marks for ordering, as in a mark scheme:** a fully right order earns every mark.
+  Otherwise the marker counts the fewest cards that would need moving (the cards outside the
+  longest run already in the right order) and takes one mark off for each. A one-mark
+  question therefore needs the exact order. The feedback says how many cards to move.
+- **Closeness on a number line:** an `estimate` answer is right (marks, streak bonus, "Correct!")
+  within 3% of the line's length from the true value. Beyond that, points fall evenly to 0 at
+  25% of the line. Measuring against the line rather than the value treats 0.15 on a 0 to 1
+  scale and 1,600 on a 0 to 5,000 scale alike. A near miss earns points but no marks and does
+  not count as correct in topic stats.
+- **The slider starts unanswered** and only the line's ends, step and unit are sent to the
+  browser. A content test keeps answers away from the middle, where the slider starts.
+- **Room reveals show picked answers as text** ("You answered: Mitochondria"), not as the option
+  number or card positions that were sent.
+- **Duel health is worked out, not stored.** Each player starts with 4,000. After each question
+  the lower scorer loses the points gap, times 1 for questions 1 to 3, 1.5 for 4 to 6 and 2
+  after that. The server replays the closed questions from the stored points, so there is no
+  second copy to fall out of step and nothing hints at an open question. `next_question` gained
+  an optional `p_finish`, used when someone reaches zero. A fully one-sided duel lasts about
+  four questions.
+- **Most health left wins a duel,** then the higher score, then the quicker total time on
+  correct answers. Because later hits count for more, the winner can have the lower score, so
+  duels show health where rooms show the scoreboard.
+- **Progress on the subject cards** counts the topics a player can practise at their own tier,
+  board and course (the same list as the topic picker) and how many they have answered at
+  least one question on. "% right" covers every answer in those topics, once there are three.

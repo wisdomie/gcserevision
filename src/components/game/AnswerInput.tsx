@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { AnswerTiles } from "@/components/game/AnswerTiles";
+import { NumberLineInput } from "@/components/game/NumberLineInput";
+import { OrderInput } from "@/components/game/OrderInput";
 import { MathInput } from "@/components/math/MathInput";
-import type { InputType } from "@/lib/engine/types";
+import type { InputType, NumberLine } from "@/lib/engine/types";
 
 const HINTS: Record<Exclude<InputType, "mcq">, string> = {
   numeric: "Type a number, e.g. 42 or 3.5",
@@ -11,11 +13,14 @@ const HINTS: Record<Exclude<InputType, "mcq">, string> = {
   expression: "e.g. 2x + 4, x = 3, 2:5 or 4.5 x 10^3",
   multi: "Type your answer",
   text: "A word or a short sentence is enough",
+  order: "Put the cards in order",
+  estimate: "Type a number",
 };
 
 interface Props {
   inputType: InputType;
   options?: string[];
+  line?: NumberLine;
   value: string;
   onChange: (value: string) => void;
   /** Submit from the keyboard (Enter in the maths field), with the field's current value. */
@@ -23,7 +28,15 @@ interface Props {
   disabled: boolean;
 }
 
-export function AnswerInput({ inputType, options, value, onChange, onEnter, disabled }: Props) {
+export function AnswerInput({
+  inputType,
+  options,
+  line,
+  value,
+  onChange,
+  onEnter,
+  disabled,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!disabled) inputRef.current?.focus();
@@ -31,6 +44,14 @@ export function AnswerInput({ inputType, options, value, onChange, onEnter, disa
 
   if (inputType === "mcq" && options) {
     return <AnswerTiles options={options} value={value} onChange={onChange} disabled={disabled} />;
+  }
+
+  if (inputType === "order" && options) {
+    return <OrderInput options={options} value={value} onChange={onChange} disabled={disabled} />;
+  }
+
+  if (inputType === "estimate" && line) {
+    return <NumberLineInput line={line} value={value} onChange={onChange} disabled={disabled} />;
   }
 
   const hint = HINTS[inputType === "mcq" ? "numeric" : inputType];

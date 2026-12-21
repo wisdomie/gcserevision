@@ -61,6 +61,26 @@ export type AnswerSpec =
       groups: string[][];
       need?: number;
       reject?: string[];
+    }
+  | {
+      /**
+       * Put the cards in order (Phase 2a). `order[k]` is the position, in the
+       * shuffled `options` the player sees, of the card that belongs k-th.
+       */
+      kind: "order";
+      order: number[];
+    }
+  | {
+      /**
+       * Mark a value on a number line from `min` to `max` (Phase 2b). Points
+       * depend on how close the answer is; see answers/estimate.ts.
+       */
+      kind: "estimate";
+      value: number;
+      min: number;
+      max: number;
+      step: number;
+      unit?: string;
     };
 
 export type AnswerKind = AnswerSpec["kind"];
@@ -114,6 +134,24 @@ export const AnswerSpecSchema: z.ZodType<AnswerSpec> = z.lazy(() =>
         reject: z.array(z.string().min(1).max(60)).max(12).optional(),
       })
       .refine((s) => s.need === undefined || s.need <= s.groups.length, "need > groups"),
+    z
+      .object({ kind: z.literal("order"), order: z.array(int.nonnegative()).min(3).max(8) })
+      .refine(
+        (s) => [...s.order].sort((a, b) => a - b).every((v, i) => v === i),
+        "order must list each card position once",
+      ),
+    z
+      .object({
+        kind: z.literal("estimate"),
+        value: finite,
+        min: finite,
+        max: finite,
+        step: finite.positive(),
+        unit: z.string().min(1).max(20).optional(),
+      })
+      .refine((s) => s.min < s.value && s.value < s.max, "value must be inside the line")
+      // So there is always a stop on the slider inside the bullseye
+      .refine((s) => s.step <= (s.max - s.min) / 25, "step is too big for the line"),
     z.object({
       kind: z.literal("multi"),
       parts: z.array(z.object({ label: z.string().min(1), spec: AnswerSpecSchema })).min(1),
@@ -126,7 +164,8 @@ export const AnswerSpecSchema: z.ZodType<AnswerSpec> = z.lazy(() =>
 // Questions
 // ---------------------------------------------------------------------------
 
-export type InputType = "mcq" | "numeric" | "expression" | "fraction" | "multi" | "text";
+export type InputType =
+  "mcq" | "numeric" | "expression" | "fraction" | "multi" | "text" | "order" | "estimate";
 
 /** The input type a player answers with for each AnswerSpec kind. */
 export const INPUT_TYPE_FOR_KIND: Record<AnswerKind, InputType> = {
@@ -141,7 +180,17 @@ export const INPUT_TYPE_FOR_KIND: Record<AnswerKind, InputType> = {
   standardForm: "expression",
   multi: "multi",
   keywords: "text",
+  order: "order",
+  estimate: "estimate",
 };
+
+/** The line a player marks their answer on. Never holds the answer. */
+export interface NumberLine {
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+}
 
 export interface Solution {
   /** Markdown + $LaTeX$ */
@@ -154,7 +203,7 @@ export interface GeneratedQuestion {
   /** Markdown + $LaTeX$ */
   promptMd: string;
   inputType: InputType;
-  /** mcq only (already shuffled) */
+  /** mcq and order only (already shuffled) */
   options?: string[];
   /** A picture the question needs. Must not give the answer away. */
   diagram?: Diagram;
@@ -184,6 +233,8 @@ export interface PublicQuestion {
   promptMd: string;
   inputType: InputType;
   options?: string[];
+  /** estimate only */
+  line?: NumberLine;
   diagram?: Diagram;
   marks: number;
   calculator: CalcMode;
@@ -193,5 +244,7 @@ export interface PublicQuestion {
 export interface CheckResult {
   correct: boolean;
   marksAwarded: number;
+  /** estimate only: 0 to 1, how close the answer was. Points scale with it. */
+  closeness?: number;
   feedback?: string;
 }

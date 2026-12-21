@@ -97,6 +97,8 @@ export interface Standing {
   score: number;
   /** Total time_ms over correct answers (duel tie-break). */
   correctTimeMs: number;
+  /** Duels only: health left. */
+  health?: number;
 }
 
 export interface Ranked extends Standing {
@@ -104,7 +106,7 @@ export interface Ranked extends Standing {
   rank: number;
 }
 
-/** Highest score first; ties broken by less time on correct answers; then name for a stable order. */
+/** Highest score first (in a duel, most health left first); ties broken by less time on correct answers; then name for a stable order. */
 export function rankPlayers<T extends Standing>(standings: readonly T[]): (T & { rank: number })[] {
   const sorted = [...standings].sort(
     (a, b) => compareDuel(a, b) || a.username.localeCompare(b.username),

@@ -5,8 +5,10 @@ import { ButtonLink } from "@/components/ui/Button";
 import { JoinRoomForm } from "@/components/game/JoinRoomForm";
 import { SUBJECT_STYLE } from "@/components/game/subjectStyle";
 import { dailyDate } from "@/lib/game/daily";
-import { SUBJECTS } from "@/lib/game/subjects";
-import { getMyProfile } from "@/lib/profile/server";
+import { progressText, subjectProgress } from "@/lib/game/stats";
+import { SUBJECTS, type SubjectSlug } from "@/lib/game/subjects";
+import { topicGroups } from "@/lib/game/topic-groups";
+import { getMyProfile, settingsFor, type MyProfile } from "@/lib/profile/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Play · Past Paper Game" };
@@ -17,10 +19,19 @@ const SUBJECT_LINK: Record<string, { href: string; label: string }> = {
   biology: { href: "/play/solo?subject=biology", label: "Practise Biology" },
 };
 
+/** The subject's topics for this player's settings; null until they have chosen them. */
+async function myTopics(profile: MyProfile | null, subject: SubjectSlug) {
+  const settings = settingsFor(profile, subject);
+  if (!settings) return null;
+  const { tier, board, course } = settings;
+  const groups = await topicGroups({ tier, board: board?.slug }, subject, course);
+  return groups.flatMap((g) => g.topics.map((t) => t.slug));
+}
+
 export default async function PlayHub() {
   const { profile } = await getMyProfile();
   const supabase = await createClient();
-  const [{ data: streak }, { data: today }] = await Promise.all([
+  const [{ data: streak }, { data: today }, { data: stats }, ...topics] = await Promise.all([
     supabase.rpc("my_daily_streak"),
     supabase
       .from("solo_sessions")
@@ -28,7 +39,12 @@ export default async function PlayHub() {
       .eq("settings->>mode", "daily")
       .eq("settings->>date", dailyDate())
       .maybeSingle(),
+    supabase.from("topic_stats").select("attempts, correct, topics(slug)"),
+    ...SUBJECTS.map((s) => myTopics(profile, s.slug)),
   ]);
+  const myStats = (stats ?? []).flatMap(({ topics: topic, attempts, correct }) =>
+    topic ? [{ slug: topic.slug, attempts, correct }] : [],
+  );
   const doneToday = Boolean(today?.finished_at);
   return (
     <>
@@ -83,14 +99,17 @@ export default async function PlayHub() {
           <p className="text-muted text-sm font-semibold">Solo practice with worked solutions</p>
         </div>
         <ul className="grid grid-cols-2 gap-4">
-          {SUBJECTS.map((s) => {
+          {SUBJECTS.map((s, i) => {
             const style = SUBJECT_STYLE[s.slug];
             const link = SUBJECT_LINK[s.slug];
+            const slugs = topics[i];
+            const progress = slugs && subjectProgress(slugs, myStats);
             return (
               <li key={s.slug}>
                 <Link
                   href={link.href}
                   aria-label={link.label}
+                  aria-describedby={`${s.slug}-progress`}
                   style={{ backgroundColor: style.bg, ["--edge-color" as string]: style.edge }}
                   className="edge active:edge-pressed focus-visible:outline-focus flex min-h-28 flex-col justify-between gap-3 rounded-3xl p-4 text-white transition-[transform,box-shadow] focus-visible:outline-3 focus-visible:outline-offset-2"
                 >
@@ -104,6 +123,22 @@ export default async function PlayHub() {
                     <span className="text-lg leading-tight font-black">{s.name}</span>
                     <span aria-hidden="true" className="font-display text-xl font-black">
                       →
+                    </span>
+                  </span>
+                  <span className="flex flex-col gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="block h-2.5 overflow-hidden rounded-full bg-black/25"
+                    >
+                      {progress && progress.practised > 0 && (
+                        <span
+                          style={{ width: `${(progress.practised / progress.total) * 100}%` }}
+                          className="bg-go block h-full min-w-2.5 rounded-full"
+                        />
+                      )}
+                    </span>
+                    <span id={`${s.slug}-progress`} className="text-xs leading-snug font-bold">
+                      {progress ? progressText(progress) : "Choose your exam board to start"}
                     </span>
                   </span>
                 </Link>

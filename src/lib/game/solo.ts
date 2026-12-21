@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { MAX_ANSWER_LENGTH } from "@/lib/engine/answers/normalise";
+import { numberLineOf } from "@/lib/engine/answers/estimate";
 import { createRng } from "@/lib/engine/rng";
 import { SubjectSlugSchema } from "./subjects";
 import type {
@@ -103,6 +104,7 @@ export function publicPayload(
     promptMd: q.promptMd,
     inputType: q.inputType,
     ...(q.options ? { options: q.options } : {}),
+    ...(q.answerSpec.kind === "estimate" ? { line: numberLineOf(q.answerSpec) } : {}),
     ...(q.diagram ? { diagram: q.diagram } : {}),
     marks: gen.marks,
     calculator: gen.calculator,
