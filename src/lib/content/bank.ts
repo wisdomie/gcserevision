@@ -41,6 +41,7 @@ const KINDS = [
   "solutions",
   "standard-form",
   "keywords",
+  "order",
 ] as const;
 
 const RowSchema = z.object({
@@ -164,6 +165,9 @@ function answerSpec(row: z.infer<typeof RowSchema>, options: string[] | null): A
         ...(reject.length ? { reject } : {}),
       };
     }
+    case "order":
+      // The cards are stored in the right order; each game shuffles them
+      return { kind: "order", order: options!.map((_, i) => i) };
     case "mcq": {
       const correctIndex = options?.indexOf(unescape(row.answer)) ?? -1;
       if (correctIndex < 0) throw new Error(`mcq answer "${row.answer}" is not one of the options`);
@@ -175,12 +179,25 @@ function answerSpec(row: z.infer<typeof RowSchema>, options: string[] | null): A
 /** Validates one CSV record and checks its answer with the real marker. Throws on any problem. */
 export function bankQuestionFromRecord(record: Record<string, string>): BankQuestion {
   const row = RowSchema.parse(record);
-  const options = row.kind === "mcq" ? row.options.split("|").map(unescape) : null;
-  if (options) {
-    if (options.length !== 4) throw new Error(`${row.slug}: mcq needs 4 options`);
-    if (new Set(options).size !== 4) throw new Error(`${row.slug}: mcq options must differ`);
-  } else if (row.options.trim()) {
+  // Ordering questions list their cards, in the right order, in the answer column
+  const options =
+    row.kind === "mcq"
+      ? row.options.split("|").map(unescape)
+      : row.kind === "order"
+        ? row.answer.split("|").map(unescape)
+        : null;
+  if (row.kind !== "mcq" && row.options.trim())
     throw new Error(`${row.slug}: only mcq questions have options`);
+  if (row.kind === "mcq") {
+    if (options!.length !== 4) throw new Error(`${row.slug}: mcq needs 4 options`);
+    if (new Set(options).size !== 4) throw new Error(`${row.slug}: mcq options must differ`);
+  }
+  if (row.kind === "order") {
+    if (options!.length < 3 || options!.length > 8)
+      throw new Error(`${row.slug}: order needs 3 to 8 cards`);
+    if (options!.some((c) => !c)) throw new Error(`${row.slug}: order cards can't be empty`);
+    if (new Set(options).size !== options!.length)
+      throw new Error(`${row.slug}: order cards must differ`);
   }
 
   const boards =
@@ -197,7 +214,12 @@ export function bankQuestionFromRecord(record: Record<string, string>): BankQues
     steps: row.steps.split("||").map(unescape).filter(Boolean),
     final: unescape(row.final),
   };
-  const raw = spec.kind === "mcq" ? String(spec.correctIndex) : solution.final;
+  const raw =
+    spec.kind === "mcq"
+      ? String(spec.correctIndex)
+      : spec.kind === "order"
+        ? JSON.stringify(spec.order)
+        : solution.final;
   const result = check(spec, raw, row.marks);
   if (!result.correct)
     throw new Error(`${row.slug}: the final answer "${solution.final}" fails the checker`);

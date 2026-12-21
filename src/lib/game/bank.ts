@@ -5,6 +5,7 @@
 // questions. When planning, each topic's bank counts as a single choice next
 // to that topic's generators, so a big bank doesn't crowd out the rest.
 import type { BankQuestion } from "@/lib/content/bank";
+import { shuffleCards } from "@/lib/engine/answers/order";
 import { createRng } from "@/lib/engine/rng";
 import type { QuestionGenerator } from "@/lib/engine/types";
 import type { PlannedQuestion } from "./solo";
@@ -27,14 +28,20 @@ export function bankGenerator(row: BankRow): QuestionGenerator {
     marks: row.marks,
     difficulty: row.difficulty,
     boards: row.boards,
-    // Hand-written questions are fixed: the seed changes nothing
-    generate: () => ({
-      promptMd: row.promptMd,
-      inputType: row.inputType,
-      ...(row.options ? { options: row.options } : {}),
-      answerSpec: row.answerSpec,
-      solution: row.solution,
-    }),
+    // Hand-written questions are fixed, except that ordering cards are shuffled
+    // by the seed (the bank stores them in the right order)
+    generate: (rng) => {
+      const base = {
+        promptMd: row.promptMd,
+        inputType: row.inputType,
+        ...(row.options ? { options: row.options } : {}),
+        answerSpec: row.answerSpec,
+        solution: row.solution,
+      };
+      if (row.answerSpec.kind !== "order" || !row.options) return base;
+      const { options, order } = shuffleCards(row.options, rng);
+      return { ...base, options, answerSpec: { kind: "order", order } };
+    },
   };
 }
 
@@ -56,13 +63,15 @@ export function bankStandIns(bank: readonly QuestionGenerator[]) {
   function resolve(plan: PlannedQuestion[], seed: number): PlannedQuestion[] {
     const rng = createRng((seed ^ 0x5bd1e995) >>> 0);
     const used = new Set<string>();
-    return plan.map((p) => {
+    return plan.map((p, i) => {
       if (!p.key.startsWith(STAND_IN)) return p;
       const qs = byTopic.get(p.key.slice(STAND_IN.length))!;
       const fresh = qs.filter((q) => !used.has(q.key));
       const pick = rng.pick(fresh.length > 0 ? fresh : qs);
       used.add(pick.key);
-      return { key: pick.key, seed: 0 };
+      // Its own seed (for shuffling ordering cards), without drawing on `rng`
+      // so the picks themselves don't change
+      return { key: pick.key, seed: (Math.imul(seed ^ (i + 1), 0x9e3779b1) >>> 1) & 0x7fffffff };
     });
   }
 

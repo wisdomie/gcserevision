@@ -45,6 +45,33 @@ const record = (over: Record<string, string> = {}) => ({
   ...over,
 });
 
+describe("bankQuestionFromRecord: order", () => {
+  const order = (over: Record<string, string> = {}) =>
+    record({
+      kind: "order",
+      marks: "2",
+      prompt: "Put these numbers in order, smallest first.",
+      answer: "0.05|$\\frac{1}{4}$|0.3|$\\frac{1}{2}$",
+      final: "0.05, 1/4, 0.3, 1/2",
+      ...over,
+    });
+  it("stores the cards from the answer column in the right order", () => {
+    const q = bankQuestionFromRecord(order());
+    expect(q).toMatchObject({
+      inputType: "order",
+      options: ["0.05", "$\\frac{1}{4}$", "0.3", "$\\frac{1}{2}$"],
+      answerSpec: { kind: "order", order: [0, 1, 2, 3] },
+    });
+  });
+  it("needs 3 to 8 different cards and no options column", () => {
+    expect(() => bankQuestionFromRecord(order({ answer: "a|b" }))).toThrow(/3 to 8/);
+    expect(() => bankQuestionFromRecord(order({ answer: "a|b|c|d|e|f|g|h|i" }))).toThrow(/3 to 8/);
+    expect(() => bankQuestionFromRecord(order({ answer: "a|b|a" }))).toThrow(/differ/);
+    expect(() => bankQuestionFromRecord(order({ answer: "a||b" }))).toThrow(/empty/);
+    expect(() => bankQuestionFromRecord(order({ options: "a|b|c" }))).toThrow(/only mcq/);
+  });
+});
+
 describe("bankQuestionFromRecord", () => {
   it("builds a checked question", () => {
     const q = bankQuestionFromRecord(record({ prompt: "Line one.\\n\\nLine two?" }));
