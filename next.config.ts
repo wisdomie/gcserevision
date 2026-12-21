@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Dev only: let a phone on the same network open the dev server, e.g.
+  // DEV_ALLOWED_ORIGINS=192.168.1.20 in .env.development.local (comma-separated)
+  allowedDevOrigins: process.env.DEV_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()) ?? [],
   async headers() {
     return [
       {
