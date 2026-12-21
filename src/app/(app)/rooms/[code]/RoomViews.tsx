@@ -425,7 +425,8 @@ export function Finished({ room }: { room: RoomState }) {
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-4xl break-words focus:outline-none sm:text-5xl"
+          // Full width so a long username wraps instead of pushing past the screen
+          className="w-full text-4xl break-words focus:outline-none sm:text-5xl"
         >
           {winners.length > 1
             ? "It's a draw!"
