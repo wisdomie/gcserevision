@@ -578,3 +578,12 @@ Judgement calls made where `PLAN.md` was ambiguous or reality differed (PLAN.md 
   browser. A content test keeps answers away from the middle, where the slider starts.
 - **Room reveals show picked answers as text** ("You answered: Mitochondria"), not as the option
   number or card positions that were sent.
+- **Duel health is worked out, not stored.** Each player starts with 4,000. After each question
+  the lower scorer loses the points gap, times 1 for questions 1 to 3, 1.5 for 4 to 6 and 2
+  after that. The server replays the closed questions from the stored points, so there is no
+  second copy to fall out of step and nothing hints at an open question. `next_question` gained
+  an optional `p_finish`, used when someone reaches zero. A fully one-sided duel lasts about
+  four questions.
+- **Most health left wins a duel,** then the higher score, then the quicker total time on
+  correct answers. Because later hits count for more, the winner can have the lower score, so
+  duels show health where rooms show the scoreboard.
