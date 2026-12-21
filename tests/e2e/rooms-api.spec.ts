@@ -71,8 +71,12 @@ test("rooms API: membership, host-only start, one answer each, deadlines and ide
       "promptMd",
       "topicName",
       ...(question.options ? ["options"] : []),
+      ...(question.line ? ["line"] : []),
     ].sort(),
   );
+  // A number line gives its ends, step and unit, but not where the answer is
+  for (const key of Object.keys(question.line ?? {}))
+    expect(["min", "max", "step", "unit"]).toContain(key);
   // No reveal while the question is open
   expect((await guest.request.get(`/api/rooms/${code}/reveal?idx=0`)).status()).toBe(409);
 
