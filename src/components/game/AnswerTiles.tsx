@@ -65,7 +65,9 @@ export function AnswerTiles({
               checked={chosen}
               onChange={() => onChange(String(i))}
               aria-label={mathToSpeech(opt)}
-              className="sr-only"
+              // Invisible but covering the whole tile, so every tap or click lands
+              // on the radio itself (not on the shape or text drawn under it)
+              className={`absolute inset-0 z-10 m-0 size-full appearance-none rounded-2xl opacity-0 ${disabled ? "cursor-default" : "cursor-pointer"}`}
             />
             <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
               <svg viewBox="0 0 24 24" className="size-6" fill="currentColor">
