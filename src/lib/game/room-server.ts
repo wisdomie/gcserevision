@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { ApiError } from "@/lib/api/handler";
 import { check } from "@/lib/engine/answers/check";
 import { getGenerator, listGenerators } from "@/lib/engine/generators/registry";
+import { damageMultiplier, DUEL_HEALTH, duelProgress, type DuelProgress } from "@/lib/engine/duel";
 import { createRng, randomSeed } from "@/lib/engine/rng";
 import { elapsedMs, isLate, LATE_GRACE_MS, livePoints, nextStreak } from "@/lib/engine/scoring";
 import { AnswerSpecSchema, type PublicQuestion, type Solution } from "@/lib/engine/types";
@@ -327,9 +328,12 @@ export async function nextInRoom(
   const room = await loadRoom(admin, rawCode);
   await requireMember(admin, room.id, userId);
   if (!canGoNext(timing(room), fromIndex, Date.now())) return { moved: false };
+  // A duel ends as soon as someone runs out of health
+  const finish = room.mode === "duel" && (await loadDuelProgress(admin, room)).over;
   const { data: moved, error } = await admin.rpc("next_question", {
     p_room_id: room.id,
     p_idx: fromIndex,
+    ...(finish ? { p_finish: true } : {}),
   });
   if (error) throw error;
   return { moved };
@@ -352,6 +356,43 @@ function isClosed(room: Room, idx: number): boolean {
   return idx < room.current_index || (idx === room.current_index && room.status !== "question");
 }
 
+interface RoomAnswer {
+  user_id: string;
+  instance_id: string;
+  points: number;
+}
+
+/** Plays out a duel's closed questions, so health never hints at an open one. */
+function progressOf(
+  room: Room,
+  playerIds: string[],
+  instanceIdx: Map<string, number>,
+  answers: RoomAnswer[],
+): DuelProgress {
+  const closed = isClosed(room, room.current_index) ? room.current_index + 1 : room.current_index;
+  const rounds = Array.from({ length: Math.max(0, closed) }, () => new Map<string, number>());
+  for (const a of answers) {
+    const idx = instanceIdx.get(a.instance_id);
+    if (idx !== undefined) rounds[idx]?.set(a.user_id, a.points);
+  }
+  return duelProgress(playerIds, rounds);
+}
+
+async function loadDuelProgress(admin: Admin, room: Room): Promise<DuelProgress> {
+  const [playersRes, questionsRes, answersRes] = await Promise.all([
+    admin.from("room_players").select("user_id").eq("room_id", room.id),
+    admin.from("room_questions").select("idx, instance_id").eq("room_id", room.id),
+    admin.from("answers").select("user_id, instance_id, points").eq("room_id", room.id),
+  ]);
+  for (const res of [playersRes, questionsRes, answersRes]) if (res.error) throw res.error;
+  return progressOf(
+    room,
+    playersRes.data!.map((p) => p.user_id),
+    new Map(questionsRes.data!.map((q) => [q.instance_id, q.idx])),
+    answersRes.data!,
+  );
+}
+
 export async function getRoomState(userId: string, rawCode: string): Promise<RoomState> {
   const admin = createAdminClient();
   const room = await loadRoom(admin, rawCode);
@@ -366,9 +407,8 @@ export async function getRoomState(userId: string, rawCode: string): Promise<Roo
     admin.from("room_questions").select("idx, instance_id").eq("room_id", room.id),
     admin
       .from("answers")
-      .select("user_id, instance_id, time_ms")
-      .eq("room_id", room.id)
-      .eq("is_correct", true),
+      .select("user_id, instance_id, time_ms, is_correct, points")
+      .eq("room_id", room.id),
   ]);
   for (const res of [playersRes, questionsRes, answersRes]) if (res.error) throw res.error;
   const roomQuestions = questionsRes.data!;
@@ -378,9 +418,19 @@ export async function getRoomState(userId: string, rawCode: string): Promise<Roo
   const correctTime = new Map<string, number>();
   for (const a of answersRes.data!) {
     const idx = instanceIdx.get(a.instance_id);
-    if (idx === undefined || !isClosed(room, idx)) continue;
+    if (!a.is_correct || idx === undefined || !isClosed(room, idx)) continue;
     correctTime.set(a.user_id, (correctTime.get(a.user_id) ?? 0) + (a.time_ms ?? 0));
   }
+
+  const duel =
+    room.mode === "duel"
+      ? progressOf(
+          room,
+          playersRes.data!.map((p) => p.user_id),
+          instanceIdx,
+          answersRes.data!,
+        )
+      : null;
 
   const status = room.status as RoomStatus;
   const players = rankPlayers(
@@ -390,6 +440,7 @@ export async function getRoomState(userId: string, rawCode: string): Promise<Roo
       avatar: p.profiles?.avatar ?? null,
       score: p.score,
       correctTimeMs: correctTime.get(p.user_id) ?? 0,
+      ...(duel ? { health: duel.health.get(p.user_id) } : {}),
       isHost: p.user_id === room.host_id,
       answered: status === "question" && p.answered_idx >= room.current_index,
     })),
@@ -425,6 +476,12 @@ export async function getRoomState(userId: string, rawCode: string): Promise<Roo
     me: userId,
     isHost: room.host_id === userId,
     players,
+    duel: duel && {
+      maxHealth: DUEL_HEALTH,
+      multiplier: damageMultiplier(Math.max(0, room.current_index)),
+      lastHits: Object.fromEntries(duel.hits.at(-1) ?? []),
+      over: duel.over,
+    },
     question,
     answered: me.answered_idx >= room.current_index && status !== "lobby",
     serverNow: Date.now(),

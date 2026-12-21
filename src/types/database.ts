@@ -808,7 +808,10 @@ export type Database = {
       leaderboard_week_start: { Args: Record<PropertyKey, never>; Returns: string };
       leave_room: { Args: { p_room_id: string; p_user_id: string }; Returns: undefined };
       my_daily_streak: { Args: Record<PropertyKey, never>; Returns: number };
-      next_question: { Args: { p_idx: number; p_room_id: string }; Returns: boolean };
+      next_question: {
+        Args: { p_finish?: boolean; p_idx: number; p_room_id: string };
+        Returns: boolean;
+      };
       played_with: {
         Args: Record<PropertyKey, never>;
         Returns: {

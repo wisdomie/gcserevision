@@ -8,6 +8,16 @@ export interface RoomPlayer extends Ranked {
   answered: boolean;
 }
 
+export interface DuelState {
+  maxHealth: number;
+  /** How hard the current question hits: the points gap is multiplied by this. */
+  multiplier: number;
+  /** Health lost on the last closed question, by user id. */
+  lastHits: Record<string, number>;
+  /** Someone has run out of health, so no more questions follow. */
+  over: boolean;
+}
+
 export interface RoomState {
   roomId: string;
   code: string;
@@ -26,6 +36,8 @@ export interface RoomState {
   isHost: boolean;
   /** Ranked by score; scores change only when a question closes. */
   players: RoomPlayer[];
+  /** Duels only. Each player's health is on `players`. */
+  duel: DuelState | null;
   /** The current question, while it is open and during its reveal. */
   question: PublicQuestion | null;
   /** Whether I have answered the current question. */

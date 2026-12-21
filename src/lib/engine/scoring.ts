@@ -82,9 +82,13 @@ export interface DuelStanding {
   score: number;
   /** Sum of `time_ms` across this player's correct answers. */
   correctTimeMs: number;
+  /** Duels only: health left, which decides the winner. */
+  health?: number;
 }
 
-/** Sort comparator: higher score first, then lower total time on correct answers. */
+/** Sort comparator: more health first (duels), then higher score, then lower total time on correct answers. */
 export function compareDuel(a: DuelStanding, b: DuelStanding): number {
-  return b.score - a.score || a.correctTimeMs - b.correctTimeMs;
+  return (
+    (b.health ?? 0) - (a.health ?? 0) || b.score - a.score || a.correctTimeMs - b.correctTimeMs
+  );
 }

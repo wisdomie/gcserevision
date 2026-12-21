@@ -86,6 +86,13 @@ describe("rankPlayers", () => {
       ["dan", 3],
     ]);
   });
+  it("ranks a duel by health left before score", () => {
+    const ranked = rankPlayers([
+      { ...p("ann", 5000), health: 800 },
+      { ...p("bob", 4000), health: 1200 },
+    ]);
+    expect(ranked.map((r) => r.username)).toEqual(["bob", "ann"]);
+  });
   it("handles an empty room", () => expect(rankPlayers([])).toEqual([]));
 });
 
