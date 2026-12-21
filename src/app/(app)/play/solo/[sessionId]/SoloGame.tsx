@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnswerInput } from "@/components/game/AnswerInput";
 import { GameHud } from "@/components/game/GameHud";
+import { NumberLineResult } from "@/components/game/NumberLineResult";
 import { Timer } from "@/components/game/Timer";
 import { Chip, PointsBurst, VerdictBanner } from "@/components/game/Verdict";
 import { Diagram } from "@/components/math/Diagram";
@@ -11,6 +12,7 @@ import { MathInline, MathText } from "@/components/math/MathText";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import type { PublicQuestion } from "@/lib/engine/types";
 import { playSound } from "@/lib/sound";
 import type {
   SoloAnswerResult,
@@ -87,7 +89,7 @@ export function SoloGame({
           raw,
         }),
       });
-      playSound(result.correct ? "correct" : result.marksAwarded > 0 ? "partial" : "wrong");
+      playSound(result.correct ? "correct" : result.points > 0 ? "partial" : "wrong");
       setState((s) => (s ? { ...s, score: result.score, answered: s.answered + 1 } : s));
       setAnswer(raw);
       setView({ kind: "feedback", current: view.current, answer: raw, result });
@@ -174,6 +176,7 @@ export function SoloGame({
           <AnswerInput
             inputType={q.inputType}
             options={q.options}
+            line={q.line}
             value={view.kind === "feedback" ? view.answer : answer}
             onChange={setAnswer}
             onEnter={(raw) => void submit(raw)}
@@ -189,7 +192,13 @@ export function SoloGame({
       </Card>
 
       {view.kind === "feedback" && (
-        <Feedback result={view.result} headingRef={headingRef} onNext={next} />
+        <Feedback
+          question={q}
+          answer={view.answer}
+          result={view.result}
+          headingRef={headingRef}
+          onNext={next}
+        />
       )}
     </div>
   );
@@ -198,19 +207,29 @@ export function SoloGame({
 const pill = "bg-background rounded-full px-2.5 py-1";
 
 function Feedback({
+  question,
+  answer,
   result,
   headingRef,
   onNext,
 }: {
+  question: PublicQuestion;
+  answer: string;
   result: SoloAnswerResult;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onNext: () => void;
 }) {
-  const kind = result.correct ? "correct" : result.marksAwarded > 0 ? "partial" : "wrong";
+  const kind = result.correct ? "correct" : result.points > 0 ? "partial" : "wrong";
   return (
     <section className="flex flex-col gap-4" aria-label="Answer feedback">
       <VerdictBanner kind={kind} headingRef={headingRef}>
-        {result.correct ? "Correct!" : result.marksAwarded > 0 ? "Partly right" : "Not quite"}
+        {kind === "correct"
+          ? "Correct!"
+          : kind === "wrong"
+            ? "Not quite"
+            : question.inputType === "estimate"
+              ? "Close!"
+              : "Partly right"}
       </VerdictBanner>
       <PointsBurst
         points={result.points}
@@ -228,6 +247,9 @@ function Feedback({
       )}
 
       <Card variant="paper" className="motion-safe:animate-pop-in flex flex-col gap-3">
+        {question.line && result.lineAnswer !== undefined && (
+          <NumberLineResult line={question.line} answer={result.lineAnswer} mine={Number(answer)} />
+        )}
         <h3 className="text-lg">Worked solution</h3>
         <ol className="flex flex-col gap-3">
           {result.solution.steps.map((step, i) => (

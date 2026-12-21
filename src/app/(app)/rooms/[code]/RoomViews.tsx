@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnswerInput } from "@/components/game/AnswerInput";
 import { GameHud } from "@/components/game/GameHud";
+import { NumberLineResult } from "@/components/game/NumberLineResult";
 import { Timer } from "@/components/game/Timer";
 import { VerdictBanner, type VerdictKind } from "@/components/game/Verdict";
 import { Diagram } from "@/components/math/Diagram";
@@ -10,6 +11,7 @@ import { MathInline, MathText } from "@/components/math/MathText";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { PublicQuestion } from "@/lib/engine/types";
+import { answerText } from "@/lib/game/answer-text";
 import type { RoomPlayer, RoomReveal, RoomState } from "@/lib/game/room-types";
 import { playSound } from "@/lib/sound";
 
@@ -194,6 +196,7 @@ export function QuestionView({
           <AnswerInput
             inputType={q.inputType}
             options={q.options}
+            line={q.line}
             value={answer}
             onChange={setAnswer}
             onEnter={(raw) => submit(raw)}
@@ -316,7 +319,7 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
             : mine.correct
               ? `Correct! +${mine.points} points`
               : mine.points > 0
-                ? `Partly right. +${mine.points} points`
+                ? `${room.question?.inputType === "estimate" ? "Close!" : "Partly right."} +${mine.points} points`
                 : "Not quite"}
       </VerdictBanner>
       <Card variant="paper" className="motion-safe:animate-pop-in flex flex-col gap-3">
@@ -328,12 +331,22 @@ export function RevealView({ room, reveal }: { room: RoomState; reveal: RoomReve
         )}
         {reveal && (
           <>
-            {reveal.myAnswer !== null && (
+            {room.question?.line && reveal.lineAnswer !== undefined ? (
+              <NumberLineResult
+                line={room.question.line}
+                answer={reveal.lineAnswer}
+                mine={reveal.myAnswer === null ? null : Number(reveal.myAnswer)}
+              />
+            ) : reveal.myAnswer !== null ? (
               <p className="text-sm">
                 <span className="text-muted font-bold">You answered: </span>
-                {reveal.myAnswer}
+                {room.question?.options ? (
+                  <MathInline text={answerText(room.question, reveal.myAnswer)} />
+                ) : (
+                  reveal.myAnswer
+                )}
               </p>
-            )}
+            ) : null}
             <p className="bg-background rounded-xl px-3 py-2 text-lg">
               <span className="font-extrabold">Answer: </span>
               <MathInline text={reveal.solution.final} />

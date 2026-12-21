@@ -72,6 +72,33 @@ describe("bankQuestionFromRecord: order", () => {
   });
 });
 
+describe("bankQuestionFromRecord: estimate", () => {
+  const estimate = (over: Record<string, string> = {}) =>
+    record({
+      kind: "estimate",
+      answer: "7.07",
+      final: "7.07",
+      min: "0",
+      max: "10",
+      step: "0.1",
+      ...over,
+    });
+  it("builds a number line", () => {
+    expect(bankQuestionFromRecord(estimate())).toMatchObject({
+      inputType: "estimate",
+      answerSpec: { kind: "estimate", value: 7.07, min: 0, max: 10, step: 0.1 },
+    });
+    expect(
+      bankQuestionFromRecord(estimate({ unit: "cm", final: "7.07 cm" })).answerSpec,
+    ).toMatchObject({ unit: "cm" });
+  });
+  it("needs a whole line with the answer on it", () => {
+    expect(() => bankQuestionFromRecord(estimate({ max: "" }))).toThrow(/min, max and step/);
+    expect(() => bankQuestionFromRecord(estimate({ max: "5" }))).toThrow(/inside the line/);
+    expect(() => bankQuestionFromRecord(estimate({ step: "2" }))).toThrow(/too big/);
+  });
+});
+
 describe("bankQuestionFromRecord", () => {
   it("builds a checked question", () => {
     const q = bankQuestionFromRecord(record({ prompt: "Line one.\\n\\nLine two?" }));
@@ -294,6 +321,13 @@ describe("the question bank", () => {
           `${q.slug}: ${text}`,
         ).toBe(0);
       }
+    }
+  });
+
+  it("never puts the answer to an estimate in the middle, where the slider starts", () => {
+    for (const { slug, answerSpec: s } of questions) {
+      if (s.kind !== "estimate") continue;
+      expect(Math.abs((s.value - s.min) / (s.max - s.min) - 0.5), slug).toBeGreaterThan(0.05);
     }
   });
 

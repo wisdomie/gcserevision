@@ -569,3 +569,12 @@ Judgement calls made where `PLAN.md` was ambiguous or reality differed (PLAN.md 
   Otherwise the marker counts the fewest cards that would need moving (the cards outside the
   longest run already in the right order) and takes one mark off for each. A one-mark
   question therefore needs the exact order. The feedback says how many cards to move.
+- **Closeness on a number line:** an `estimate` answer is right (marks, streak bonus, "Correct!")
+  within 3% of the line's length from the true value. Beyond that, points fall evenly to 0 at
+  25% of the line. Measuring against the line rather than the value treats 0.15 on a 0 to 1
+  scale and 1,600 on a 0 to 5,000 scale alike. A near miss earns points but no marks and does
+  not count as correct in topic stats.
+- **The slider starts unanswered** and only the line's ends, step and unit are sent to the
+  browser. A content test keeps answers away from the middle, where the slider starts.
+- **Room reveals show picked answers as text** ("You answered: Mitochondria"), not as the option
+  number or card positions that were sent.
