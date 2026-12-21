@@ -70,7 +70,7 @@ export function MathInput({
       field = new MathfieldElement();
       field.id = id;
       field.className =
-        "block min-h-12 w-full rounded-xl border border-border bg-background px-2 text-xl";
+        "block min-h-14 w-full rounded-2xl border-2 border-border bg-background px-3 text-2xl";
       if (describedBy) field.setAttribute("aria-describedby", describedBy);
       if (labelledBy) field.setAttribute("aria-labelledby", labelledBy);
       // MathLive sets itself up after it is attached and fires "mount" when ready.
@@ -151,7 +151,7 @@ export function MathInput({
     <div className="flex flex-col gap-2">
       {mode === "maths" ? (
         // MathLive owns this element's children; React never renders into it
-        <div ref={hostRef} className="min-h-12" data-testid="math-field-host" />
+        <div ref={hostRef} className="min-h-14" data-testid="math-field-host" />
       ) : (
         <input
           ref={textRef}
@@ -166,14 +166,14 @@ export function MathInput({
           spellCheck={false}
           placeholder={placeholder}
           aria-describedby={describedBy}
-          className="border-border bg-background min-h-12 rounded-xl border px-3 text-lg"
+          className="border-border bg-background font-display focus:border-accent min-h-14 rounded-2xl border-2 px-4 text-2xl font-extrabold"
         />
       )}
       <button
         type="button"
         onClick={switchMode}
         disabled={disabled}
-        className="text-accent min-h-11 self-start rounded-lg px-2 text-sm font-medium underline disabled:opacity-50"
+        className="text-accent min-h-11 self-start rounded-lg px-2 text-sm font-bold underline disabled:opacity-50"
       >
         {mode === "maths" ? "Use a plain text box instead" : "Use the maths keyboard instead"}
       </button>

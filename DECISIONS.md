@@ -510,3 +510,51 @@ Judgement calls made where `PLAN.md` was ambiguous or reality differed (PLAN.md 
     front, so it doesn't depend on chance.
   - The room and solo tests look for the "Answer:" label exactly, because a worked solution
     can contain the same words.
+
+## Phase 1 redesign: game-show look
+
+- **Where it came from:** the Figma mockup "GCSE game redesign mockup", after a look at
+  Kahoot and GeoGuessr. Only the look changes; no game rules, wording or routes do. The e2e
+  tests find things by their visible text, so every label they use is unchanged.
+- **Two themes, one look:**
+  - Dark is the main look: deep purple with a yellow "go" colour.
+  - Light keeps the same shapes on lavender. In light, links and selected options are
+    purple (#4b33c4), because yellow can't be read on a pale background.
+  - Every text colour pair was checked against WCAG AA in both themes before use, and the
+    a11y e2e test checks them again.
+- **The question is always on a white "paper" card.** Inside `.paper` the colour tokens
+  switch to ink colours, so the question, answer box and worked solution use the same
+  components on white in both themes.
+- **Fonts:** Rubik (headings, buttons, numbers) and Nunito (body). They come from the
+  `@fontsource-variable` npm packages through `next/font/local`. That keeps the M0 rule:
+  builds never fetch from Google and browsers never contact a third party.
+- **Multiple-choice answers are coloured tiles.** Each tile pairs a colour with a shape and
+  a letter (A coral star, B blue hexagon, C amber circle, D teal triangle), so colour is
+  never the only difference. They are still real radio buttons with the same spoken labels.
+  Short options sit two by two; long ones get a full row each.
+- **The verdict banner is a fixed colour in both themes** (green, amber, red or purple) with
+  an icon, so it reads the same anywhere.
+- **The hub is now built around subjects.** One coloured card per subject from `SUBJECTS`,
+  with the daily challenge on top. The cards keep the link names "Start practising Maths"
+  and "Practise Biology".
+- **Decoration is `aria-hidden`:** the drifting symbols behind every page, the progress dots
+  and the tile shapes. Motion is off when reduced motion is on.
+- **The page background has a solid colour with a soft glow in the middle.**
+  - Safari on iPhone colours the strips behind its status bar and toolbar with the page's
+    `background-color`. It ignores gradients and `theme-color`.
+  - The first version, a top-to-bottom gradient, left those strips white, and later a
+    different shade from the page's bottom edge.
+  - Now the page's edges are exactly `--background`, and the glow (`--glow`) fades out
+    before it reaches them. `--glow` is never lighter than `--surface`, so text contrast
+    still holds on it.
+- **Narrow phones (320px, as with Safari page zoom or Display Zoom) are checked by hand:**
+  - The daily challenge card and the "Your subjects" heading stack on mobile.
+  - The header wordmark goes onto two lines below 360px.
+  - The lobby room code shrinks a step, so it never wraps.
+  - The live-room scoreboard uses fixed column widths, so long usernames end in "…"
+    instead of widening the page.
+- **Testing on a phone over Wi-Fi:** `next.config.ts` reads an optional
+  `DEV_ALLOWED_ORIGINS`, because Next.js 16 blocks dev requests from other hostnames. Put
+  the PC's network IP in a gitignored `.env.development.local`, along with
+  `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SITE_URL` on that IP. Changing these files
+  while e2e tests run makes the dev server sign everyone out, so don't do both at once.

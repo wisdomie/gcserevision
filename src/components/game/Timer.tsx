@@ -29,20 +29,28 @@ export function Timer({
     endsAt !== undefined
       ? Math.min(seconds, secondsLeft(endsAt, now, offsetMs))
       : Math.max(0, Math.ceil(seconds - (now - start) / 1000));
+  // The last five seconds turn red (the number shows it too, not just colour)
+  const hurry = left <= 5;
   return (
     <div
       role="timer"
       aria-label={`${left} seconds left`}
-      className="flex items-center gap-2 text-sm"
+      className="flex w-full items-center gap-3"
     >
-      <div className="bg-border h-2 w-24 overflow-hidden rounded-full" aria-hidden="true">
+      <div
+        className="bg-foreground/15 h-2.5 flex-1 overflow-hidden rounded-full"
+        aria-hidden="true"
+      >
         <div
-          className="bg-accent h-full transition-[width]"
+          className={`h-full rounded-full transition-[width] duration-300 ${hurry ? "bg-danger" : "bg-go"}`}
           style={{ width: `${(left / seconds) * 100}%` }}
         />
       </div>
-      <span className="tabular-nums" aria-hidden="true">
-        {left > 0 ? `${left}s` : "Time's up"}
+      <span
+        aria-hidden="true"
+        className={`font-display flex size-12 shrink-0 items-center justify-center rounded-full border-4 text-lg font-black tabular-nums ${hurry ? "border-danger" : "border-go"}`}
+      >
+        {left}
       </span>
     </div>
   );

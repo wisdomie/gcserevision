@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnswerInput } from "@/components/game/AnswerInput";
+import { GameHud } from "@/components/game/GameHud";
 import { Timer } from "@/components/game/Timer";
+import { Chip, PointsBurst, VerdictBanner } from "@/components/game/Verdict";
 import { Diagram } from "@/components/math/Diagram";
 import { MathInline, MathText } from "@/components/math/MathText";
 import { Alert } from "@/components/ui/Alert";
@@ -130,27 +132,26 @@ export function SoloGame({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="font-medium">
-          Question {current.index + 1} of {total}
-        </p>
-        <p aria-live="polite">
-          Score: <strong>{state?.score ?? 0}</strong>
-        </p>
-        {state?.timed && view.kind === "question" && (
-          <Timer key={q.instanceId} seconds={state.secondsPerQuestion} />
-        )}
-      </div>
+      <GameHud
+        index={current.index}
+        total={total}
+        score={state?.score ?? 0}
+        timer={
+          state?.timed && view.kind === "question" ? (
+            <Timer key={q.instanceId} seconds={state.secondsPerQuestion} />
+          ) : undefined
+        }
+      />
 
-      <Card className="flex flex-col gap-4" data-instance-id={q.instanceId}>
-        <div className="text-muted flex flex-wrap gap-2 text-xs font-medium">
-          <span className="border-border rounded-full border px-2 py-0.5">{q.topicName}</span>
-          <span className="border-border rounded-full border px-2 py-0.5">
+      <Card variant="paper" className="flex flex-col gap-4" data-instance-id={q.instanceId}>
+        <div className="text-muted flex flex-wrap gap-2 text-xs font-extrabold">
+          <span className={pill}>{q.topicName}</span>
+          <span className={pill}>
             {q.marks} mark{q.marks > 1 ? "s" : ""}
           </span>
           {/* Calculators only matter in maths */}
           {state?.subject === "maths" && (
-            <span className="border-border rounded-full border px-2 py-0.5">
+            <span className={pill}>
               {q.calculator === "non-calc"
                 ? "Non-calculator"
                 : q.calculator === "calc"
@@ -160,7 +161,7 @@ export function SoloGame({
           )}
         </div>
 
-        <MathText text={q.promptMd} className="text-lg" />
+        <MathText text={q.promptMd} className="text-xl font-extrabold" />
         {q.diagram && <Diagram diagram={q.diagram} />}
 
         <form
@@ -168,7 +169,7 @@ export function SoloGame({
             e.preventDefault();
             void submit();
           }}
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-4"
         >
           <AnswerInput
             inputType={q.inputType}
@@ -194,6 +195,8 @@ export function SoloGame({
   );
 }
 
+const pill = "bg-background rounded-full px-2.5 py-1";
+
 function Feedback({
   result,
   headingRef,
@@ -203,43 +206,54 @@ function Feedback({
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onNext: () => void;
 }) {
+  const kind = result.correct ? "correct" : result.marksAwarded > 0 ? "partial" : "wrong";
   return (
-    <Card
-      className={`motion-safe:animate-pop-in flex flex-col gap-3 border-2 ${result.correct ? "border-success" : "border-danger"}`}
-    >
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="flex items-center gap-2 text-xl font-bold focus:outline-none"
-      >
-        <span aria-hidden="true">{result.correct ? "✅" : "❌"}</span>
+    <section className="flex flex-col gap-4" aria-label="Answer feedback">
+      <VerdictBanner kind={kind} headingRef={headingRef}>
         {result.correct ? "Correct!" : result.marksAwarded > 0 ? "Partly right" : "Not quite"}
-      </h2>
-      {result.feedback && <p className="font-medium">{result.feedback}</p>}
-      <p className="text-sm">
-        {result.points > 0 ? `+${result.points} points` : "No points this time"}
-        {result.streak >= 3 && ` · ${result.streak} in a row 🔥`}
-      </p>
+      </VerdictBanner>
+      <PointsBurst
+        points={result.points}
+        chips={
+          <>
+            {result.points === 0 && <Chip>No points this time</Chip>}
+            {result.streak >= 3 && <Chip hot>🔥 {result.streak} in a row</Chip>}
+          </>
+        }
+      />
+      {result.feedback && (
+        <p className="bg-foreground/10 rounded-2xl px-4 py-3 text-center font-bold">
+          {result.feedback}
+        </p>
+      )}
 
-      <div>
-        <h3 className="font-semibold">Worked solution</h3>
-        <ol className="mt-2 list-decimal space-y-2 pl-5">
+      <Card variant="paper" className="motion-safe:animate-pop-in flex flex-col gap-3">
+        <h3 className="text-lg">Worked solution</h3>
+        <ol className="flex flex-col gap-3">
           {result.solution.steps.map((step, i) => (
-            <li key={i}>
-              <MathInline text={step} />
+            <li key={i} className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="font-display bg-accent text-accent-foreground mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-black"
+              >
+                {i + 1}
+              </span>
+              <span className="text-lg font-semibold">
+                <MathInline text={step} />
+              </span>
             </li>
           ))}
         </ol>
-        <p className="mt-3">
-          <span className="font-semibold">Answer: </span>
+        <p className="bg-background rounded-xl px-3 py-2 text-lg">
+          <span className="font-extrabold">Answer: </span>
           <MathInline text={result.solution.final} />
         </p>
-      </div>
+      </Card>
 
       <Button onClick={onNext} autoFocus>
         {result.next ? "Next question" : "See results"}
       </Button>
-    </Card>
+    </section>
   );
 }
 
@@ -259,36 +273,36 @@ function Results({
         ? "Nice work. Keep it up!"
         : "Every question you try helps. Have a look at the topics below.";
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="motion-safe:animate-pop-in flex flex-col gap-2 text-center">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold focus:outline-none">
+    <div className="flex flex-col gap-5">
+      <div className="motion-safe:animate-pop-in flex flex-col items-center gap-1 text-center">
+        <h1 ref={headingRef} tabIndex={-1} className="text-4xl focus:outline-none">
           Your results
         </h1>
-        <p className="text-4xl font-bold tabular-nums">
+        <p className="font-display text-accent text-6xl font-black italic tabular-nums">
           {summary.correct} / {summary.total}
         </p>
-        <p className="text-muted">{message}</p>
-        <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-          <div className="border-border rounded-xl border p-2">
-            <dt className="text-muted">Points (XP)</dt>
-            <dd className="text-lg font-semibold">{summary.score}</dd>
-          </div>
-          <div className="border-border rounded-xl border p-2">
-            <dt className="text-muted">Best streak</dt>
-            <dd className="text-lg font-semibold">{summary.bestStreak}</dd>
-          </div>
-        </dl>
-      </Card>
+        <p className="text-muted font-bold">{message}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 text-center">
+        <div className="border-border bg-surface rounded-2xl border p-3">
+          <dt className="text-muted text-sm font-bold">Points (XP)</dt>
+          <dd className="font-display text-2xl font-black">{summary.score}</dd>
+        </div>
+        <div className="border-border bg-surface rounded-2xl border p-3">
+          <dt className="text-muted text-sm font-bold">Best streak</dt>
+          <dd className="font-display text-2xl font-black">{summary.bestStreak}</dd>
+        </div>
+      </dl>
 
       <Card>
-        <h2 className="mb-2 text-lg font-semibold">By topic</h2>
+        <h2 className="mb-2 text-lg">By topic</h2>
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="text-muted">
-              <th scope="col" className="py-1 font-medium">
+              <th scope="col" className="py-1 font-bold">
                 Topic
               </th>
-              <th scope="col" className="py-1 text-right font-medium">
+              <th scope="col" className="py-1 text-right font-bold">
                 Correct
               </th>
             </tr>
@@ -296,8 +310,8 @@ function Results({
           <tbody>
             {summary.topics.map((t) => (
               <tr key={t.topicName} className="border-border border-t">
-                <td className="py-2">{t.topicName}</td>
-                <td className="py-2 text-right tabular-nums">
+                <td className="py-2 font-semibold">{t.topicName}</td>
+                <td className="font-display py-2 text-right font-extrabold tabular-nums">
                   {t.correct} / {t.attempted}
                 </td>
               </tr>
@@ -306,7 +320,7 @@ function Results({
         </table>
       </Card>
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <ButtonLink href={playAgainHref}>Play again</ButtonLink>
         <ButtonLink href="/play" variant="secondary">
           Back to the hub

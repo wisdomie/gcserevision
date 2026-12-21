@@ -1,29 +1,64 @@
 @import "tailwindcss";
 
+/*
+ * Game-show look (Phase 1 redesign, see DECISIONS.md). Dark is the main look;
+ * light keeps the same shapes on a lavender background. Every pairing used for
+ * text passes WCAG AA in both schemes (tests/e2e/a11y.spec.ts checks this).
+ *
+ * --go      the yellow "play" colour: main buttons, timer, points
+ * --accent  links and selected options; must read as text on --background
+ * --paper   the white question card. Inside `.paper` the tokens switch to ink
+ *           colours so everything in a question reads on white.
+ */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --muted: #475569;
+  --background: #f1eeff;
+  --glow: #ffffff;
+  --foreground: #1a1240;
+  --muted: #5b4fa0;
   --surface: #ffffff;
-  --border: #e2e8f0;
-  --accent: #4f46e5;
+  --border: #d9d3ff;
+  --accent: #4b33c4;
   --accent-foreground: #ffffff;
-  --success: #15803d;
-  --danger: #b91c1c;
+  --go: #ffc531;
+  --go-foreground: #1a1240;
+  --go-edge: #c98f00;
+  --paper-edge: #c9c1f2;
+  --success: #126b3b;
+  --danger: #b3213e;
+  --focus: #4b33c4;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b1020;
-    --foreground: #e2e8f0;
-    --muted: #94a3b8;
-    --surface: #131a2e;
-    --border: #1e293b;
-    --accent: #818cf8;
-    --accent-foreground: #0b1020;
-    --success: #4ade80;
-    --danger: #f87171;
+    --background: #1a1145;
+    --glow: #2a1f66;
+    --foreground: #ffffff;
+    --muted: #c9c2f0;
+    --surface: #2a1f66;
+    --border: #3d3185;
+    --accent: #ffc531;
+    --accent-foreground: #1a1240;
+    --paper-edge: #9e94d6;
+    --success: #3be08a;
+    --danger: #ff8a95;
+    --focus: #ffc531;
   }
+}
+
+/* The white question card: same tokens, ink colours, in both schemes */
+.paper {
+  --background: #f6f4ff;
+  --foreground: #1a1240;
+  --muted: #5b4fa0;
+  --surface: #ffffff;
+  --border: #d9d3ff;
+  --accent: #4b33c4;
+  --accent-foreground: #ffffff;
+  --success: #126b3b;
+  --danger: #b3213e;
+  --focus: #4b33c4;
+  background: #ffffff;
+  color: var(--foreground);
 }
 
 @theme inline {
@@ -34,16 +69,22 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-go: var(--go);
+  --color-go-foreground: var(--go-foreground);
+  --color-go-edge: var(--go-edge);
+  --color-paper-edge: var(--paper-edge);
   --color-success: var(--success);
   --color-danger: var(--danger);
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-focus: var(--focus);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-rubik), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Subtle motion (PLAN.md M8). Used with motion-safe: so reduced motion turns it off. */
 @theme {
   --animate-pop-in: pop-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   --animate-rise: rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-slam: slam 360ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 
   @keyframes pop-in {
     from {
@@ -65,11 +106,82 @@
       transform: none;
     }
   }
+  /* Grows in rather than shrinking from larger, so it never pokes past the screen edge */
+  @keyframes slam {
+    from {
+      opacity: 0;
+      transform: rotate(-5deg) scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
+/* Chunky "pressable" edge under buttons, tiles and cards */
+@utility edge {
+  box-shadow: 0 5px 0 var(--edge-color, var(--border));
+}
+@utility edge-pressed {
+  box-shadow: 0 2px 0 var(--edge-color, var(--border));
+  transform: translateY(3px);
+}
+
+@layer base {
+  h1 {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+  }
+  h2,
+  h3,
+  legend {
+    font-family: var(--font-display);
+    font-weight: 800;
+  }
+}
+
+/*
+ * A solid colour behind the gradient. Safari on iPhone paints the strips behind
+ * the status bar and toolbar with the page's background-color (not the gradient
+ * or theme-color), so without one those strips are white. It stays on body so
+ * the whole background still fills the window. The glow fades out well before
+ * the top and bottom, so the page's edges match those strips exactly.
+ * (--glow is no lighter than --surface, so text contrast still holds on it.)
+ */
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: radial-gradient(ellipse 110% 50% at 50% 40%, var(--glow), transparent 72%);
+  background-attachment: fixed;
   color: var(--foreground);
+}
+
+/* Faint maths and science symbols drifting behind everything */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop span {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: var(--foreground);
+  opacity: 0.05;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translateY(-24px) rotate(6deg);
+  }
+}
+
+:focus-visible {
+  outline-color: var(--focus);
 }
 
 @media (prefers-reduced-motion: reduce) {

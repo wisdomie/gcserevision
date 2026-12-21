@@ -657,6 +657,12 @@ Each milestone ends with: tests passing, checklist ticked here, and a commit.
 - [x] Multiple-choice and keyword-match question types for recall-style questions
 - [ ] Optional: AI-marked longer answers through the Claude API, with a per-user daily cap, caching and a clear "marked by AI" label (deferred to future development, at the user's request)
 
+### Redesign and whole-curriculum expansion (agreed with the user after M9)
+Design reference: the Figma file "GCSE game redesign mockup" (Kahoot/GeoGuessr-inspired).
+- [x] Phase 1: restyle the app to the mockup's game-show look for Maths and Biology. Only the look changes: no new rules (see DECISIONS.md)
+- [ ] Phase 2: new mechanics: ordering questions, closeness scoring on a number line, duel health bars, and a subject-card home with progress for each subject
+- [ ] Phase 3: new subjects, in order: Chemistry and Physics, then Geography and Computer Science, then English Literature and History. Long written answers get a self-marking mode (a model answer and a mark-scheme checklist, no AI marking)
+
 ## 15. Definition of done for the MVP (M0–M5)
 
 1. A new user can sign up, choose an exam board and tier, and play solo Maths on their phone.

@@ -65,7 +65,9 @@ test("two friends play the same daily challenge and compare results", async ({
   await bobContext.grantPermissions(["clipboard-read", "clipboard-write"]);
   await bob.getByRole("button", { name: "Copy result" }).click();
   await expect(bob.getByText("Copied. Paste it to your friends!")).toBeVisible();
-  expect(await bob.evaluate(() => navigator.clipboard.readText())).toBe(await card.innerText());
+  // Windows clipboards hand line breaks back as \r\n
+  const copied = await bob.evaluate(() => navigator.clipboard.readText());
+  expect(copied.replace(/\r\n/g, "\n")).toBe(await card.innerText());
 
   // You only get one go: coming back shows the results again
   await bob.reload();

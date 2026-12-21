@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { AnswerTiles } from "@/components/game/AnswerTiles";
 import { MathInput } from "@/components/math/MathInput";
-import { MathInline } from "@/components/math/MathText";
 import type { InputType } from "@/lib/engine/types";
-import { mathToSpeech } from "@/lib/math/speech";
 
 const HINTS: Record<Exclude<InputType, "mcq">, string> = {
   numeric: "Type a number, e.g. 42 or 3.5",
@@ -31,37 +30,14 @@ export function AnswerInput({ inputType, options, value, onChange, onEnter, disa
   }, [disabled]);
 
   if (inputType === "mcq" && options) {
-    return (
-      <fieldset disabled={disabled} className="flex flex-col gap-2">
-        <legend className="sr-only">Choose an answer</legend>
-        {options.map((opt, i) => (
-          <label
-            key={i}
-            className="border-border bg-background has-[:checked]:border-accent has-[:checked]:ring-accent has-[:focus-visible]:outline-accent flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 has-[:checked]:ring-2 has-[:focus-visible]:outline-3"
-          >
-            <input
-              type="radio"
-              name="mcq"
-              value={i}
-              checked={value === String(i)}
-              onChange={() => onChange(String(i))}
-              aria-label={mathToSpeech(opt)}
-              className="size-4"
-            />
-            <span className="text-lg">
-              <MathInline text={opt} />
-            </span>
-          </label>
-        ))}
-      </fieldset>
-    );
+    return <AnswerTiles options={options} value={value} onChange={onChange} disabled={disabled} />;
   }
 
   const hint = HINTS[inputType === "mcq" ? "numeric" : inputType];
   if (inputType === "expression" || inputType === "fraction") {
     return (
       <div className="flex flex-col gap-1">
-        <label id="answer-label" htmlFor="answer" className="font-medium">
+        <label id="answer-label" htmlFor="answer" className="font-display font-extrabold">
           Your answer
         </label>
         <MathInput
@@ -73,7 +49,7 @@ export function AnswerInput({ inputType, options, value, onChange, onEnter, disa
           describedBy="answer-hint"
           labelledBy="answer-label"
         />
-        <p id="answer-hint" className="text-muted text-sm">
+        <p id="answer-hint" className="text-muted text-sm font-semibold">
           {hint}
         </p>
       </div>
@@ -81,7 +57,7 @@ export function AnswerInput({ inputType, options, value, onChange, onEnter, disa
   }
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor="answer" className="font-medium">
+      <label htmlFor="answer" className="font-display font-extrabold">
         Your answer
       </label>
       <input
@@ -96,9 +72,9 @@ export function AnswerInput({ inputType, options, value, onChange, onEnter, disa
         autoCapitalize={inputType === "text" ? "sentences" : "off"}
         spellCheck={inputType === "text"}
         aria-describedby="answer-hint"
-        className="border-border bg-background min-h-12 rounded-xl border px-3 text-lg"
+        className="border-border bg-background font-display focus:border-accent min-h-14 rounded-2xl border-2 px-4 text-2xl font-extrabold"
       />
-      <p id="answer-hint" className="text-muted text-sm">
+      <p id="answer-hint" className="text-muted text-sm font-semibold">
         {hint}
       </p>
     </div>

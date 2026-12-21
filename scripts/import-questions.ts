@@ -9,6 +9,7 @@
 // 'draft' rather than deleted, because old games still point at it.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { bankQuestionFromRecord, type BankQuestion } from "../src/lib/content/bank";
 import { parseCsvRecords } from "../src/lib/content/csv";
@@ -144,7 +145,8 @@ async function main() {
   );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL, not `file://${path}`, so this also matches on Windows (file:///C:/...)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     console.error(e);
     process.exit(1);
