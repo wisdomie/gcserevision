@@ -558,3 +558,14 @@ Judgement calls made where `PLAN.md` was ambiguous or reality differed (PLAN.md 
   the PC's network IP in a gitignored `.env.development.local`, along with
   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SITE_URL` on that IP. Changing these files
   while e2e tests run makes the dev server sign everyone out, so don't do both at once.
+
+## Phase 2: new mechanics
+
+- **Ordering answers are card positions, not card text.** The marker only accepts up to 200
+  characters, so a player's order is sent as positions in the shuffled list, e.g. `[2,0,3,1]`.
+  Each game stores its own shuffled cards and the matching correct order (the CSV gives the
+  cards in the right order). The cards never start in the right order.
+- **Partial marks for ordering, as in a mark scheme:** a fully right order earns every mark.
+  Otherwise the marker counts the fewest cards that would need moving (the cards outside the
+  longest run already in the right order) and takes one mark off for each. A one-mark
+  question therefore needs the exact order. The feedback says how many cards to move.

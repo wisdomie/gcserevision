@@ -661,6 +661,10 @@ Each milestone ends with: tests passing, checklist ticked here, and a commit.
 Design reference: the Figma file "GCSE game redesign mockup" (Kahoot/GeoGuessr-inspired).
 - [x] Phase 1: restyle the app to the mockup's game-show look for Maths and Biology. Only the look changes: no new rules (see DECISIONS.md)
 - [ ] Phase 2: new mechanics: ordering questions, closeness scoring on a number line, duel health bars, and a subject-card home with progress for each subject
+  - [ ] 2a. Ordering questions: an `order` answer type (the cards' correct order, marked with partial credit for nearly-right orders), shuffled per game, a drag-and-tap ordering input that also works with buttons and screen readers, an `order` kind in the CSV bank, and ordering questions for Maths and Biology
+  - [ ] 2b. Closeness on a number line: an `estimate` answer type (a value on a marked line from min to max) answered with a slider; points scale with how close the answer is, full points inside a small bullseye, and the reveal shows both marks on the line; estimation questions for Maths and Biology
+  - [ ] 2c. Duel health bars: both duellists start with full health; after each question the lower scorer loses health equal to the points gap, multiplied as the duel goes on; the duel ends early at zero health and the winner is whoever has more health left
+  - [ ] 2d. Progress on the subject cards: each card on the home screen shows how much of the subject the player has covered and how well they are doing, from their own answers
 - [ ] Phase 3: new subjects, in order: Chemistry and Physics, then Geography and Computer Science, then English Literature and History. Long written answers get a self-marking mode (a model answer and a mark-scheme checklist, no AI marking)
 
 ## 15. Definition of done for the MVP (M0–M5)
