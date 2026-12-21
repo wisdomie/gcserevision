@@ -9,6 +9,11 @@ name: Deploy database
 #
 # It needs these repository secrets (Settings → Secrets and variables → Actions):
 #   SUPABASE_ACCESS_TOKEN      personal access token from supabase.com/dashboard/account/tokens
+#                              with these permissions, all "Read only": Project settings, API keys,
+#                              API key secrets and Connection pooling. It expires (after a year at
+#                              most); "Invalid access token" in the link step means it needs replacing.
+#                              Without Connection pooling, linking passes but the migrations fail with
+#                              "IPv6 is not supported on your current network".
 #   SUPABASE_PROJECT_REF       the project's reference ID (Project Settings → General)
 #   SUPABASE_DB_PASSWORD       the database password chosen when creating the project
 #   SUPABASE_URL               https://<ref>.supabase.co
